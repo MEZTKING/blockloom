@@ -292,7 +292,10 @@ export type ItemShapeId =
   | 'gem' | 'ingot' | 'disc' | 'spawn_egg' | 'ball' | 'bottle' | 'flask' | 'totem' | 'smithing_template'
   | 'pattern_sheet' | 'pottery_sherd' | 'fruit' | 'pie' | 'seeds' | 'produce' | 'boat' | 'flag' | 'timer'
   | 'glider' | 'helmet' | 'chestplate' | 'leggings' | 'boots' | 'horse_armor' | 'wolf_armor';
-export type ItemArtKindId = ItemShapeId | 'nugget' | 'dust' | 'shard' | 'dagger' | 'bread' | 'meat' | 'cookie' | 'potion';
+/** U8: animated items and their drawn states. */
+export type ItemStateShape = 'bow' | 'crossbow' | 'shield';
+export type ItemState = 'standby' | 'pulling_0' | 'pulling_1' | 'pulling_2' | 'arrow' | 'firework';
+export type ItemArtKindId = ItemShapeId | ItemStateShape | 'nugget' | 'dust' | 'shard' | 'dagger' | 'bread' | 'meat' | 'cookie' | 'potion';
 export interface ItemArtKind { id: ItemArtKindId; name: string; family: 'material' | 'weapon' | 'tool' | 'food' | 'bottle' | 'armour' | 'misc'; colour: string; second?: string; }
 export interface ItemArtMaterial { id: string; name: string; colour: string; }
 export interface ItemArtRecipe {
@@ -307,6 +310,8 @@ export interface ItemArtRecipe {
   engineVersion: string;
   /** Set by generate({ kind: 'item' }). */
   shape?: ItemArtKindId;
+  /** The drawn state of an animated item, else null. */
+  state: ItemState | null;
 }
 export interface GeneratedItemPicture { width: number; height: number; rgba: Uint8ClampedArray; recipe: ItemArtRecipe; version: string; }
 /** A deterministic 16 x 16 item picture (32 and 64 are whole-pixel scales). Colour: palette, else colour, else material, else the kind's own. */
@@ -321,10 +326,15 @@ export function generateItemPicture(options?: {
   size?: 16 | 32 | 64;
 }): GeneratedItemPicture;
 export const ITEM_SHAPES: ItemShapeId[];
+export const ITEM_STATES: Record<ItemStateShape, ItemState[]>;
+/** The 256 pixels (1 = frame) an animated item's frame covers: identical in every state. */
+export function itemFrameMask(shape: string): Uint8Array | null;
 /** U7: an item picture through generate(). promptColor's light is an offset from mid lightness. */
 export interface ItemGenerateOptions {
   kind: 'item';
-  shape: ItemArtKindId;
+  /** A shape, or an animated item's slot id such as 'bow_pulling_1' or 'crossbow_firework'. */
+  shape: ItemArtKindId | string;
+  state?: ItemState;
   tint?: string;
   colour?: string;
   promptColor?: PromptColor;

@@ -1,5 +1,18 @@
 # Changelog
 
+## @blockloom/core 1.8.0 (tag `core-v1.8.0`)
+
+Item art stays at **1.1.0**, and the block engine at **2.0.0**. This release only adds: no golden moved.
+
+### Added
+
+- **Animated item states (U8):** `generate({ kind: 'item', shape: 'bow' | 'crossbow' | 'shield', state })`. A slot id such as `bow_pulling_2`, `crossbow_arrow` or `crossbow_firework` also works as the `shape`.
+  - The states are `standby` and `pulling_0` to `pulling_2`, plus `arrow` and `firework` for the crossbow.
+  - Each frame is painted last, so its pixels are identical in every state; only the string, arrow, bolt or rocket moves.
+  - `ITEM_STATES` lists the states, and `itemFrameMask(shape)` returns the frame's pixels.
+  - The shield is a heater shape from the front: metal rim and boss, with a field in the second colour.
+- **`core/itemstate-golden.json`** pins all 11 states in two colours (22 cases). A test checks that every state keeps its frame and a clear border.
+
 ## @blockloom/core 1.7.0 (tag `core-v1.7.0`)
 
 Item art **1.1.0** (was 1.0.0). The block engine stays at 2.0.0: no block golden moved, and one was added.

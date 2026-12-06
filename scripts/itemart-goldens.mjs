@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /* Compare the item picture goldens with the drawing code and list every case that moved:
  * core/itemart-golden.json (generateItemPicture) and core/itemshape-golden.json
- * (generate({ kind: 'item', shape })). `--write` rewrites hashes and engineVersion knowingly. */
+ * (generate({ kind: 'item', shape })) and core/itemstate-golden.json (the U8 states). `--write` rewrites hashes and engineVersion knowingly. */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ITEM_ART_ENGINE_VERSION, ITEM_SHAPES, generate, generateItemPicture } from '../core/index.js';
+import { ITEM_ART_ENGINE_VERSION, ITEM_SHAPES, ITEM_STATES, generate, generateItemPicture } from '../core/index.js';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const write = process.argv.includes('--write');
@@ -19,9 +19,17 @@ function shapeCases() {
   ]);
 }
 
+function stateCases() {
+  return Object.entries(ITEM_STATES).flatMap(([shape, states]) => states.flatMap((state) => [
+    { shape, state },
+    { shape, state, tint: '#3b62c9' },
+  ]));
+}
+
 const files = [
   { file: 'core/itemart-golden.json', draw: (o, seed) => generateItemPicture({ ...o, seed }) },
   { file: 'core/itemshape-golden.json', draw: (o, seed) => generate({ kind: 'item', ...o, seed }), cases: shapeCases },
+  { file: 'core/itemstate-golden.json', draw: (o, seed) => generate({ kind: 'item', ...o, seed }), cases: stateCases },
 ];
 
 let total = 0;

@@ -89,3 +89,36 @@ test('promptColor, tint and a second colour steer an item', () => {
   // Same options, same bytes.
   assert.deepEqual([...generate({ kind: 'item', shape: 'disc', tint: '#222222', seed: 9 }).rgba], [...generate({ kind: 'item', shape: 'disc', tint: '#222222', seed: 9 }).rgba]);
 });
+
+test('animated items keep their frame pixel for pixel in every state (U8)', async () => {
+  const { ITEM_STATES, itemFrameMask } = await import('../core/index.js');
+  const states = JSON.parse(readFileSync(join(root, 'core/itemstate-golden.json'), 'utf8'));
+  for (const item of states.cases) {
+    const { hash, ...options } = item;
+    const result = generate({ kind: 'item', ...options, seed: states.seed });
+    assert.equal(createHash('sha256').update(result.rgba).digest('hex'), hash, JSON.stringify(options));
+  }
+  assert.deepEqual(Object.keys(ITEM_STATES), ['bow', 'crossbow', 'shield']);
+  for (const [shape, list] of Object.entries(ITEM_STATES)) {
+    const frame = itemFrameMask(shape);
+    assert.ok(frame.reduce((a, b) => a + b) >= 20, `${shape} frame`);
+    for (const tint of [undefined, '#3b62c9', '#c41c34']) {
+      const rest = generate({ kind: 'item', shape, state: 'standby', ...(tint ? { tint } : {}) });
+      for (const state of list) {
+        const byOption = generate({ kind: 'item', shape, state, ...(tint ? { tint } : {}) });
+        // MSM's slot ids name the state too: bow_pulling_1, crossbow_arrow.
+        const byName = generate({ kind: 'item', shape: state === 'standby' ? shape : `${shape}_${state}`, ...(tint ? { tint } : {}) });
+        assert.deepEqual([...byName.rgba], [...byOption.rgba], `${shape}_${state}`);
+        assert.equal(byOption.recipe.state, state);
+        for (let i = 0; i < 256; i++) {
+          if (!frame[i]) continue;
+          for (let k = 0; k < 4; k++) assert.equal(byOption.rgba[i * 4 + k], rest.rgba[i * 4 + k], `${shape} ${state}: frame pixel ${i} moved`);
+          assert.equal(byOption.rgba[i * 4 + 3], 255);
+        }
+        for (let i = 0; i < 16; i++) {
+          for (const at of [i, 240 + i, i * 16, i * 16 + 15]) assert.equal(byOption.rgba[at * 4 + 3], 0, `${shape} ${state}: border`);
+        }
+      }
+    }
+  }
+});

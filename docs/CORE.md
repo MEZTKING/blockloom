@@ -1,4 +1,4 @@
-# @blockloom/core v1.7.0
+# @blockloom/core v1.8.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.7.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.8.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.7.0/blockloom-core-1.7.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.8.0/blockloom-core-1.8.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -135,6 +135,15 @@ generate({ kind: 'item', shape: 'disc', tint: '#2e2e34', secondColor: '#d0344a',
 - `secondColor` (a `#rrggbb` or a `promptColor`) colours the second part: spots on an egg, a disc's label, a flag's stripe, a pie's filling, a template's motif. Without one, a shape uses its own second colour, or a darker shade of the first.
 - Every shape is 16×16 with a see-through one-pixel border and one closed outline colour (the darkest colour drawn), lit from the top left. Armour is the worn piece from the front; horse and wolf armour are the piece alone, from the side.
 - The result is `generateItemPicture()`'s, with `recipe.kind: 'item'` and `recipe.shape`. `core/itemshape-golden.json` pins every shape in two colours.
+
+### Animated items (U8)
+
+```js
+generate({ kind: 'item', shape: 'bow', state: 'pulling_1' });
+generate({ kind: 'item', shape: 'crossbow_firework' }); // a slot id names the state too
+```
+
+`ITEM_STATES` lists them: `bow` (`standby`, `pulling_0` to `pulling_2`), `crossbow` (`standby`, `pulling_0` to `pulling_2`, `arrow`, `firework`) and `shield` (`standby`). The frame (bow limbs and grip, crossbow stock and prod, the shield) is painted last, so its pixels are identical in every state; only the string and what it holds move. `itemFrameMask(shape)` returns those pixels. `core/itemstate-golden.json` pins every state in two colours.
 
 ## Item pictures
 
@@ -308,7 +317,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.7.0`
+Tag: `core-v1.8.0`
 
 ## Next generators
 

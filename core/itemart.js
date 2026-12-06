@@ -150,6 +150,10 @@ export const ITEM_ART_KINDS = [
   { id: 'boots', name: 'Boots', family: 'armour', colour: '#cfcfcf' },
   { id: 'horse_armor', name: 'Horse Armour', family: 'armour', colour: '#cfcfcf' },
   { id: 'wolf_armor', name: 'Wolf Armour', family: 'armour', colour: '#cfcfcf' },
+  // U8: items drawn in several states.
+  { id: 'bow', name: 'Bow', family: 'weapon', colour: '#9c6e3a', second: '#e8e4d8' },
+  { id: 'crossbow', name: 'Crossbow', family: 'weapon', colour: '#8c8c8c', second: '#e8e4d8' },
+  { id: 'shield', name: 'Shield', family: 'weapon', colour: '#9a9a9a', second: '#a0763f' },
 ];
 
 const KIND_BY_ID = new Map(ITEM_ART_KINDS.map((kind) => [kind.id, kind]));
@@ -160,6 +164,33 @@ export function listItemArtKinds() {
 }
 
 /** The 34 item shapes MSM names (U7), in its order: what generate({ kind: 'item', shape }) draws. */
+/** U8: the drawn states of the animated items; `shape: 'bow_pulling_1'` names one directly. */
+export const ITEM_STATES = {
+  bow: ['standby', 'pulling_0', 'pulling_1', 'pulling_2'],
+  crossbow: ['standby', 'pulling_0', 'pulling_1', 'pulling_2', 'arrow', 'firework'],
+  shield: ['standby'],
+};
+
+/* 'crossbow_pulling_2' -> ['crossbow', 'pulling_2']; a plain id keeps its own state. */
+export function splitItemState(id, state) {
+  for (const base of Object.keys(ITEM_STATES)) {
+    if (id.startsWith(`${base}_`) && ITEM_STATES[base].includes(id.slice(base.length + 1))) return [base, id.slice(base.length + 1)];
+  }
+  return [id, ITEM_STATES[id]?.includes(state) ? state : ITEM_STATES[id] ? 'standby' : null];
+}
+
+/** The pixels (16 x 16, 1 = frame) an animated item's frame covers: the same in every state. */
+export function itemFrameMask(shape) {
+  const [base] = splitItemState(String(shape || ''), null);
+  const canvas = createCanvas();
+  const main = itemRamp('#808080');
+  if (base === 'bow') bowFrame(canvas, main);
+  else if (base === 'crossbow') crossbowFrame(canvas, main, itemRamp(HANDLE));
+  else if (base === 'shield') DRAW.shield(canvas, { main, second: main });
+  else return null;
+  return Uint8Array.from(canvas.ramp, (ramp) => (ramp ? 1 : 0));
+}
+
 export const ITEM_SHAPES = [
   'sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'spear', 'mace', 'knife', 'boomerang',
   'gem', 'ingot', 'disc', 'spawn_egg', 'ball', 'bottle', 'flask', 'totem', 'smithing_template',
@@ -287,6 +318,29 @@ function render(canvas, seed, { outline = true } = {}) {
 /* ---------- kinds ---------- */
 
 const pickOf = (seed, salt) => (n) => Math.floor(hash(salt, 1, seed) * n);
+
+/* The bow's limbs and grip: one fixed frame for every state. */
+function bowFrame(c, main) {
+  const curve = (t) => {
+    const u = 1 - t;
+    return [u * u * 3 + 2 * u * t * 12.6 + t * t * 13, u * u * 3 + 2 * u * t * 3.4 + t * t * 13];
+  };
+  fill(c, (x, y) => {
+    for (let k = 0; k <= 48; k++) {
+      const [px, py] = curve(k / 48);
+      if (Math.hypot(x + 0.5 - px, y + 0.5 - py) <= 0.75) return true;
+    }
+    return false;
+  }, main, (x, y) => (x + y < 16 ? 0.7 : 0.45));
+  fill(c, ellipse(10.2, 5.8, 1.05, 1.05), itemRamp(HANDLE), () => 0.4);
+}
+
+/* The crossbow's stock and prod: one fixed frame for every state. A thick stock with a trigger
+ * guard, and a short, flat prod across its front end. */
+function crossbowFrame(c, main, handle) {
+  fill(c, union(stroke([3.2, 12.8], [11, 5], 1), stroke([5.6, 11.4], [7.2, 12.6], 0.55)), handle);
+  fill(c, union(stroke([6.6, 3], [11, 5.4], 0.8), stroke([11, 5.4], [13, 9.4], 0.8)), main, (x, y) => (x + y < 16 ? 0.8 : 0.45));
+}
 
 const DRAW = {
   ingot(c, { main, seed }) {
@@ -486,6 +540,45 @@ const DRAW = {
     fill(c, polygon([[6.5, 2.1], [9.5, 2.1], [9.5, 3.4], [6.5, 3.4]]), itemRamp(CORK));
     fill(c, (x, y) => x === 5 && y >= 8 && y <= 11, glass, () => 0.99, 255);
   },
+  /* ---- U8 states: the frame is painted last, so its pixels are the same in every state ---- */
+  bow(c, { main, second, state }) {
+    const pull = { standby: 0, pulling_0: 1, pulling_1: 2, pulling_2: 3 }[state] ?? 0;
+    const nock = [[8.6, 7.4], [7.2, 8.8], [6.2, 9.8], [5.2, 10.8]][pull];
+    const string = union(stroke([3.4, 3.4], nock, 0.42), stroke(nock, [12.6, 12.6], 0.42));
+    fill(c, string, second, () => 0.8);
+    if (pull > 0) {
+      const tip = [nock[0] + 5.2, nock[1] - 5.2];
+      fill(c, stroke(nock, tip, 0.45), itemRamp(HANDLE), () => 0.6);
+      fill(c, polygon([[tip[0] + 1.2, tip[1] - 1.2], [tip[0] - 0.9, tip[1] - 0.2], [tip[0] + 0.2, tip[1] + 0.9]]), itemRamp('#b8b8b8'));
+      fill(c, union(stroke([nock[0] + 0.2, nock[1] - 0.2], [nock[0] - 0.9, nock[1] - 0.2], 0.45), stroke([nock[0] + 0.2, nock[1] - 0.2], [nock[0] + 0.2, nock[1] + 0.9], 0.45)), itemRamp('#e8e4d8'));
+    }
+    bowFrame(c, main);
+  },
+  crossbow(c, { main, second, handle, state }) {
+    const pull = { standby: 0, pulling_0: 1, pulling_1: 2, pulling_2: 3, arrow: 3, firework: 3 }[state] ?? 0;
+    const nock = [[9.4, 6.6], [8.6, 7.4], [7.8, 8.2], [7, 9]][pull];
+    fill(c, union(stroke([6.6, 3], nock, 0.42), stroke(nock, [13, 9.4], 0.42)), second, () => 0.8);
+    if (state === 'arrow') {
+      // A bolt lies along the top edge of the stock, its head past the prod.
+      fill(c, stroke([5.4, 8.6], [10.4, 3.6], 0.45), itemRamp('#e8e4d8'), () => 0.6);
+      fill(c, polygon([[11.8, 2.2], [9.6, 3], [11, 4.4]]), itemRamp('#b8b8b8'));
+    } else if (state === 'firework') {
+      // A rocket lies along the top edge of the stock, its cap past the prod.
+      fill(c, stroke([5.4, 8.6], [9.6, 4.4], 0.75), itemRamp('#c8302a'), (x, y) => ((x + y) % 3 === 0 ? 0.85 : 0.5));
+      fill(c, polygon([[11.6, 2.2], [9, 3.4], [10.4, 4.8]]), itemRamp('#e0e0d8'));
+    }
+    crossbowFrame(c, main, handle);
+  },
+  shield(c, { main, second }) {
+    // The shield item from the front: a heater shape with a metal rim and boss and a field
+    // in the second colour, crossed by a darker band.
+    const outer = polygon([[3.2, 2.6], [12.8, 2.6], [12.8, 9], [8, 13.6], [3.2, 9]]);
+    const inner = polygon([[4.4, 3.8], [11.6, 3.8], [11.6, 8.6], [8, 12.2], [4.4, 8.6]]);
+    fill(c, outer, main, (x, y) => (x + y < 12 ? 0.8 : 0.4));
+    fill(c, inner, second, (x, y) => (Math.abs(x + 0.5 - 8) < 0.9 ? 0.3 : x < 8 ? 0.7 : 0.5));
+    fill(c, ellipse(8, 7.4, 1.4, 1.4), main, (x, y) => (x + y < 15 ? 0.9 : 0.45));
+  },
+
   /* ---- U7 shapes: drawn clean-room, inside a transparent one-pixel border ---- */
   spear(c, { main, handle }) {
     fill(c, stroke([3, 13], [9.6, 6.4], 0.6), handle);
@@ -706,7 +799,8 @@ function normalizeHex(value) {
  * @param {number} [options.size=16] 16, 32 or 64.
  */
 export function generateItemPicture(options = {}) {
-  const kind = KIND_BY_ID.get(options.kind) || ITEM_ART_KINDS[0];
+  const [kindId, state] = splitItemState(String(options.kind || ''), options.state);
+  const kind = KIND_BY_ID.get(kindId) || ITEM_ART_KINDS[0];
   const material = MATERIAL_BY_ID.get(options.material) || null;
   const colour = normalizeHex(options.colour ?? options.color) || material?.colour || kind.colour;
   const palette = Array.isArray(options.palette) && options.palette.length >= 2 && options.palette.length <= 8
@@ -720,7 +814,7 @@ export function generateItemPicture(options = {}) {
   const secondColour = normalizeHex(options.secondColor ?? options.secondColour) || kind.second || darker(colour);
   const second = itemRamp(secondColour);
   const canvas = createCanvas();
-  DRAW[kind.id](canvas, { main, second, handle: itemRamp(HANDLE), seed });
+  DRAW[kind.id](canvas, { main, second, handle: itemRamp(HANDLE), seed, state });
   const native = render(canvas, seed);
   const scale = size / N;
   const rgba = new Uint8ClampedArray(size * size * 4);
@@ -737,6 +831,7 @@ export function generateItemPicture(options = {}) {
     recipe: {
       kind: kind.id,
       family: kind.family,
+      state: state || null,
       material: material?.id || null,
       colour: palette ? null : colour,
       secondColor: secondColour,
