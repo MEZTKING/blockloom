@@ -111,3 +111,49 @@ test('a tint colours the ramp instead of turning it black (U1)', async () => {
     }
   }
 });
+
+function meanLab(image, rows = [0, image.height]) {
+  return import('./quality.mjs').then(({ toLab }) => {
+    const lab = toLab(image);
+    let L = 0, a = 0, b = 0, chroma = 0, n = 0;
+    for (let y = rows[0]; y < rows[1]; y++) {
+      for (let x = 0; x < image.width; x++) {
+        const i = y * image.width + x;
+        if (!lab.opaque[i]) continue;
+        L += lab.lab[i * 3]; a += lab.lab[i * 3 + 1]; b += lab.lab[i * 3 + 2];
+        chroma += Math.hypot(lab.lab[i * 3 + 1], lab.lab[i * 3 + 2]);
+        n += 1;
+      }
+    }
+    return { L: L / n, a: a / n, b: b / n, chroma: chroma / n, hue: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
+  });
+}
+
+test('a grey tint darkens or lightens without adding colour (U5)', async () => {
+  for (const materialId of ['stone', 'wool', 'sand', 'oak_planks', 'deepslate']) {
+    const own = await meanLab(generate({ recipe: { materialId }, seed: 4 }));
+    for (const light of [-0.25, 0.2]) {
+      const grey = await meanLab(generate({ recipe: { materialId, promptColor: { hue: 200, sat: 0.05, light } }, seed: 4 }));
+      assert.ok(grey.chroma <= own.chroma + 0.012, `${materialId} ${light}: chroma ${grey.chroma} over ${own.chroma}`);
+      if (light > 0 && own.L > 0.8) continue; // already near white: nothing left to lighten
+      assert.ok(light < 0 ? grey.L < own.L - 0.05 : grey.L > own.L + 0.03, `${materialId} ${light}: lightness ${grey.L} vs ${own.L}`);
+    }
+  }
+});
+
+test('a tinted grass side colours the grass like the top and leaves the dirt alone', async () => {
+  const { oklabHue } = await import('./quality.mjs');
+  for (const tint of ['#c41c34', '#8fd3ff', '#de9420']) {
+    const set = generateSet({ recipe: { materialId: 'grass_block' }, tint, seed: 6, size: 16 });
+    const plain = generateSet({ recipe: { materialId: 'grass_block' }, seed: 6, size: 16 });
+    const fringe = await meanLab(set.faces.side, [0, 3]);
+    const top = await meanLab(set.faces.top);
+    const soil = await meanLab(set.faces.side, [12, 16]);
+    const plainSoil = await meanLab(plain.faces.side, [12, 16]);
+    const asked = oklabHue([1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16)));
+    const turn = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+    assert.ok(turn(fringe.hue, asked) < 15, `${tint}: grass fringe hue ${fringe.hue} vs ${asked}`);
+    assert.ok(turn(fringe.hue, top.hue) < 12, `${tint}: fringe ${fringe.hue} vs top ${top.hue}`);
+    assert.ok(turn(soil.hue, plainSoil.hue) < 4, `${tint}: soil hue moved ${soil.hue} vs ${plainSoil.hue}`);
+  }
+});

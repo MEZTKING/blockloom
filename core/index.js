@@ -1,6 +1,7 @@
 /* @blockloom/core — deterministic texture generation without DOM, canvas, or network. */
 export {
   ENGINE_VERSION,
+  GREY_TINT_SATURATION,
   MODIFIERS,
   generate,
   generateSet,

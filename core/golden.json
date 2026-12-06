@@ -18,7 +18,7 @@
     { "prompt": "ice", "face": "side", "size": 16, "hash": "75b33aadf9f6863c3629aa9340e5a8d9fddf98837001637dd3c402e2bf2c9afe" },
     { "prompt": "gold ore", "face": "side", "size": 16, "hash": "dc4dc3978dc4e3b1cfea0371b6f6fa6e071930b8c8011c862c66e6341f9dec9d" },
     { "prompt": "diamond block", "face": "side", "size": 16, "hash": "0347ad2f68fba5a14ea23ad1c1ad6ccf5b8e2d01df970bc34fe400ccdfb1ad70" },
-    { "prompt": "white wool", "face": "side", "size": 16, "hash": "da556e38266e25b0bc13455df8b8d777ac76e6922d7745cd712615e486a305bf" },
+    { "prompt": "white wool", "face": "side", "size": 16, "hash": "150678c1674627960ef34a6c2cb3d8951a61054920eaee57f1bc7f8d04290217" },
     { "prompt": "grass block", "face": "top", "size": 16, "hash": "fe9cc5691b33438b1e736b477431ae110e87b1e31aaae43ee46bfc115968179f" },
     { "prompt": "oak log", "face": "side", "size": 32, "hash": "327b097b7b401d2ebb7b919f0a505c6cdb2003921fc6df880b1887881c009c25" },
     { "prompt": "terracotta", "face": "bottom", "size": 16, "hash": "50e2b4010bc15d0c3cb473d3df78a1a35b9fe5bb2814bac9d927146396a2a0c1" },

@@ -179,10 +179,18 @@ function buildPalette(baseHex, opts = {}) {
     count = 8,
     spread = 0.38,
     satBoost = 0,
+    keepChroma = false,
   } = opts;
   const H = hueTarget == null ? base.h + hue : hueTarget + hue;
-  const S = clamp(Math.max(base.s, satTarget == null ? base.s : satTarget) + satBoost);
   const L = clamp(base.l + light);
+  let S = clamp(Math.max(base.s, satTarget == null ? base.s : satTarget) + satBoost);
+  if (keepChroma) {
+    /* HSL chroma is S * (1 - |2L - 1|): moving the lightness keeps the colour as strong as the
+     * material's own, never stronger, so a grey tint adds no colour. */
+    const own = 1 - Math.abs(2 * base.l - 1);
+    const moved = 1 - Math.abs(2 * L - 1);
+    if (moved > own) S = clamp(S * (own / Math.max(moved, 1e-6)));
+  }
   /* Keep every step of the ramp distinct: a ramp that would run past black or white is
    * squeezed into the range that is left, and moved inwards when too little is left, instead
    * of clipping several steps onto one colour (which flattened light tints). */
@@ -288,6 +296,7 @@ export function parsePrompt(raw) {
 export const MODIFIERS = MODIFIER_WORDS;
 
 const NATURAL_GREEN = '#68893e';
+export const GREY_TINT_SATURATION = 0.12;
 const NATURAL_DARK = '#4c6732';
 
 function put(buf, size, x, y, rgb, alpha = 255) {
@@ -444,7 +453,7 @@ function renderGrassSide(ctx) {
   const fringe = hash2(ctx.x, 1, ctx.seed + 33) > 0.8 ? step : 0;
   const greenZone = ctx.y < edge + fringe;
   if (greenZone) {
-    const t = grassTop(ctx, ctx.greenPalette, 3);
+    const t = grassTop(ctx, ctx.palette, 3);
     return t;
   }
   if (ctx.y < edge + fringe + step) {
@@ -932,15 +941,19 @@ export function renderTextureBuffer(params = {}) {
   const accentHex = params.accent || material.accent || '#b8e264';
   const theme = params.theme || null;
 
-  const hueTarget = promptColor ? promptColor.hue : null;
-  const satTarget = promptColor ? Math.max(promptColor.sat, 0.24) : null;
-  const lightShift = promptColor ? promptColor.light : 0;
+  /* A grey tint (saturation under GREY_TINT_SATURATION) only darkens or lightens: the material
+   * keeps its own hue and saturation instead of being lifted into a colour (U5). */
+  const colouredTint = promptColor && Number(promptColor.sat) >= GREY_TINT_SATURATION;
+  const hueTarget = colouredTint ? promptColor.hue : null;
+  const satTarget = colouredTint ? Math.max(promptColor.sat, 0.24) : null;
+  const lightShift = promptColor ? Number(promptColor.light) || 0 : 0;
 
   const palette = buildPalette(material.base, {
     hue: params.hue || 0,
     hueTarget,
     satTarget,
     light: lightShift,
+    keepChroma: Boolean(promptColor) && !colouredTint,
     count: size <= 16 ? 8 : size <= 32 ? 10 : 12,
     spread: 0.4,
   });
@@ -975,11 +988,10 @@ export function renderTextureBuffer(params = {}) {
     satBoost: 0.08,
   });
   const darkPalette = buildPalette(NATURAL_DARK, { hue: params.hue || 0, count: 5, spread: 0.34 });
+  /* The soil under a grass side stays soil: a tint colours the grass, not the dirt. */
   const dirtBase = material.dirt || '#79573d';
   const dirtPalette = buildPalette(dirtBase, {
     hue: params.hue || 0,
-    hueTarget: promptColor ? promptColor.hue : null,
-    satTarget: promptColor ? Math.max(promptColor.sat, 0.2) : null,
     count: 8,
     spread: 0.38,
   });
