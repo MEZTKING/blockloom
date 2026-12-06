@@ -404,8 +404,4 @@ Tag: `core-v1.15.0`
 
 ## Next generators
 
-Item pictures are the first generator beyond block faces. The next ones are planned to ship one at a time, each in its own module with its own engine version and goldens, DOM-free, deterministic and clean-room like the rest:
-
-1. **Mob skins** (64×64) on the standard player/mob UV layout: head, body, arms and legs as boxes with each face drawn from a part recipe (skin ramp, clothing ramp, a face motif), so the seams between faces of a box agree.
-2. **Paintings**: framed scenes at the painting sizes (16×16 to 64×64 per block), built from layered bands (sky, hills, water) and simple subjects, in a small palette.
-3. **Banner-like patterns**: 20×40 cloth with a base colour and stacked layers (stripes, chevrons, borders, crosses, circles), each a mask plus a dye ramp.
+The generators beyond block faces (items, animated items, plants, skins, worn layers, masks, shaped faces, icons, particles and paintings) are listed above. Each has its own engine version and goldens. To see them all at once, look at the contact sheets in [docs/sheets/](sheets/README.md).
