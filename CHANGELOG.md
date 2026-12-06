@@ -1,5 +1,18 @@
 # Changelog
 
+## @blockloom/core 1.9.0 (tag `core-v1.9.0`)
+
+New skin engine **1.0.0**. The block engine (2.0.0) and item art (1.1.0) are unchanged; this release only adds, and no golden moved.
+
+### Added
+
+- **`generateSkin({ boxes | layout, width, height, coat, colour, accent, seed })` (U9).** It paints a coat (`fur`, `scales`, `smooth`, `stone` or `slime`) onto each box's six faces at their usual box-UV places. Pixels outside the faces stay see-through.
+  - The coat is drawn from points on the box in 3D, so the edges agree when a box is folded.
+  - `accent` is the belly or the spots.
+  - Without boxes, the coat covers the whole sheet evenly, at any width and height.
+- `SKIN_LAYOUTS` (`humanoid` 64×64 and `quadruped` 64×32), `SKIN_COATS`, `skinFaces(box)` and `SKIN_ENGINE_VERSION`.
+- **`core/skin-golden.json`** pins 12 cases. Tests check painted faces and see-through gaps, even sheets, every layout inside its sheet, and that the coat agrees across a fold.
+
 ## @blockloom/core 1.8.0 (tag `core-v1.8.0`)
 
 Item art stays at **1.1.0**, and the block engine at **2.0.0**. This release only adds: no golden moved.

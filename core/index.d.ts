@@ -352,3 +352,38 @@ export function listItemArtMaterials(): ItemArtMaterial[];
 export const ITEM_ART_KINDS: ItemArtKind[];
 export const ITEM_ART_MATERIALS: ItemArtMaterial[];
 export const ITEM_ART_ENGINE_VERSION: string;
+
+/** U9: a box on a box-UV sheet: faces unfold from column u, row v (w across, h down, d deep). */
+export interface SkinBox { name?: string | null; u: number; v: number; w: number; h: number; d: number; }
+export type SkinCoat = 'fur' | 'scales' | 'smooth' | 'stone' | 'slime';
+export type SkinFace = 'top' | 'bottom' | 'east' | 'front' | 'west' | 'back';
+export interface SkinRecipe {
+  layout: string | null;
+  boxes: SkinBox[];
+  coat: SkinCoat;
+  colour: string;
+  accent: string | null;
+  seed: number;
+  width: number;
+  height: number;
+  engineVersion: string;
+}
+export interface GeneratedSkin { width: number; height: number; rgba: Uint8ClampedArray; recipe: SkinRecipe; version: string; }
+/** Paint a coat onto box-UV faces (or, with no boxes, evenly over the whole sheet). */
+export function generateSkin(options?: {
+  boxes?: SkinBox[];
+  layout?: 'humanoid' | 'quadruped';
+  width?: number;
+  height?: number;
+  coat?: SkinCoat;
+  colour?: string;
+  color?: string;
+  /** Belly (fur, smooth) or spots (scales, stone); defaults to a darker shade of the colour. */
+  accent?: string;
+  seed?: number;
+}): GeneratedSkin;
+/** Where each face of a box sits on the sheet. */
+export function skinFaces(box: SkinBox): { face: SkinFace; x: number; y: number; w: number; h: number }[];
+export const SKIN_LAYOUTS: Record<'humanoid' | 'quadruped', { width: number; height: number; boxes: SkinBox[] }>;
+export const SKIN_COATS: SkinCoat[];
+export const SKIN_ENGINE_VERSION: string;

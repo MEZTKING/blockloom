@@ -61,3 +61,11 @@ export {
   listItemArtKinds,
   listItemArtMaterials,
 } from './itemart.js';
+
+export {
+  SKIN_COATS,
+  SKIN_ENGINE_VERSION,
+  SKIN_LAYOUTS,
+  generateSkin,
+  skinFaces,
+} from './skins.js';

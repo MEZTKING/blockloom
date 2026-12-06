@@ -1,4 +1,4 @@
-# @blockloom/core v1.8.0
+# @blockloom/core v1.9.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.8.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.9.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.8.0/blockloom-core-1.8.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.9.0/blockloom-core-1.9.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -144,6 +144,22 @@ generate({ kind: 'item', shape: 'crossbow_firework' }); // a slot id names the s
 ```
 
 `ITEM_STATES` lists them: `bow` (`standby`, `pulling_0` to `pulling_2`), `crossbow` (`standby`, `pulling_0` to `pulling_2`, `arrow`, `firework`) and `shield` (`standby`). The frame (bow limbs and grip, crossbow stock and prod, the shield) is painted last, so its pixels are identical in every state; only the string and what it holds move. `itemFrameMask(shape)` returns those pixels. `core/itemstate-golden.json` pins every state in two colours.
+
+## Skins on box layouts (U9)
+
+```js
+import { generateSkin, SKIN_LAYOUTS, skinFaces } from '@blockloom/core';
+
+generateSkin({ layout: 'humanoid', coat: 'fur', colour: '#8a6a4a', accent: '#e0d0b0', seed: 4 });
+generateSkin({ boxes: [{ u: 0, v: 0, w: 8, h: 8, d: 8 }, { u: 28, v: 8, w: 10, h: 16, d: 8 }], width: 64, height: 32, coat: 'scales', colour: '#3a8a5a' });
+generateSkin({ width: 64, height: 32, coat: 'smooth', colour: '#c8a080' }); // an even coat over the whole sheet
+```
+
+- Each box `{ u, v, w, h, d }` unfolds in the usual box-UV way: `top` and `bottom` (w×d) on row `v` from column `u + d`, then `east` (d×h), `front` (w×h), `west` (d×h) and `back` (w×h) on row `v + d` from column `u`. `skinFaces(box)` returns where each face sits.
+- Coats: `fur`, `scales`, `smooth`, `stone`, `slime` (slightly see-through). `accent` is the belly (`fur`, `smooth`: the bottom and the lower front) or the spots (`scales`, `stone`); it defaults to a darker shade of `colour`.
+- Every face pixel is mapped to a point on the box in 3D and the coat is drawn from that point, so neighbouring faces agree when the box is folded. Pixels outside every face stay see-through. Tops are lit, bottoms shaded.
+- `SKIN_LAYOUTS.humanoid` (64×64) and `SKIN_LAYOUTS.quadruped` (64×32) are ready-made layouts. Leave out `boxes` and `layout` to paint the whole sheet evenly (for variants of any width and height).
+- `SKIN_ENGINE_VERSION = 1.0.0`; `core/skin-golden.json` pins 12 cases.
 
 ## Item pictures
 
@@ -317,7 +333,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.8.0`
+Tag: `core-v1.9.0`
 
 ## Next generators
 
