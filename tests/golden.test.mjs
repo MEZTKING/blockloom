@@ -13,7 +13,7 @@ test('golden texture hashes pin the engine output', () => {
   assert.equal(ENGINE_VERSION, golden.engineVersion);
   for (const item of golden.cases) {
     const options = { prompt: item.prompt, seed: golden.seed, size: item.size, face: item.face, finish: item.finish || 'balanced' };
-    for (const key of ['tint', 'palette', 'depth', 'dither', 'clutter', 'tintStrength', 'recipe']) {
+    for (const key of ['tint', 'palette', 'depth', 'dither', 'clutter', 'tintStrength', 'variant', 'frames', 'accent', 'recipe']) {
       if (item[key] !== undefined) options[key] = item[key];
     }
     const result = generate(options);

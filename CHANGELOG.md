@@ -1,5 +1,24 @@
 # Changelog
 
+## @blockloom/core 1.13.0 (tag `core-v1.13.0`)
+
+The block engine stays at **2.0.0**. This release only adds: no golden moved, and 8 were added.
+
+### Added
+
+- **Shaped faces, `generate({ variant })` (U14):** each is drawn from the material's own ramp, so tints and palettes apply.
+  - Stone: `polished`, `pillar_side` and `pillar_top`.
+  - Wood: `stripped_side` and `stripped_top`.
+  - Doors: `door_top` (see-through windows), `door_bottom` and `trapdoor` (see-through holes).
+  - `block_front` and `block_front_lit`, a furnace-like front glowing in `accent`.
+  - `portal`, partly see-through. With `frames`, it returns a vertical strip of animation frames.
+  - `portal_frame`.
+- `FACE_VARIANTS`. Tests check transparency, palette use, the portal strip and the lit glow. The golden test reads `variant`, `frames` and `accent`.
+
+### Not yet
+
+- Of U14, the vanilla-parity bed, cake, sign and job-site faces are still to come.
+
 ## @blockloom/core 1.12.0 (tag `core-v1.12.0`)
 
 New mask engine **1.0.0**. This release only adds; no golden moved.

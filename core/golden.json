@@ -29,6 +29,14 @@
     { "prompt": "cobblestone", "face": "side", "size": 16, "palette": ["#1b2a3a", "#2f5d62", "#5e8b7e", "#a7c4bc", "#dfeeea"], "hash": "06f60b6d7eddff3fa482beacd0f70bb2868c70fcda7bb0920d04bff4e11dc55f" },
     { "prompt": "oak planks", "face": "side", "size": 16, "depth": 1.6, "dither": 0, "clutter": 2, "hash": "3ac3247ae078a931a6f964dc707e93aa5627d51fdc8b240dd18da3c3c0c8c28e" },
     { "prompt": "oak log", "face": "side", "size": 16, "tint": "#8fd3ff", "hash": "cdb57ebd8e490e8919de5ef3df940e1ddfe775115689357cfd7911c73bfa95c8" },
-    { "prompt": "sand", "face": "side", "size": 16, "tint": "#8fd3ff", "tintStrength": 0.5, "hash": "cb7ab6e1444052aafcb2cd4304205315e8a4cb3de7303d25b05f3bb0338bafec" }
+    { "prompt": "sand", "face": "side", "size": 16, "tint": "#8fd3ff", "tintStrength": 0.5, "hash": "cb7ab6e1444052aafcb2cd4304205315e8a4cb3de7303d25b05f3bb0338bafec" },
+    { "prompt": "stone", "face": "side", "size": 16, "variant": "polished", "hash": "a8c148dc15be83021231b51b48a74f3fb2b31138d0df66f76d7d9712b2f9416c" },
+    { "prompt": "stone bricks", "face": "side", "size": 16, "variant": "pillar_side", "hash": "b77357d2cb0765cf49335d8d43c6fd556a19e263e77dbce42ded6803b8900100" },
+    { "prompt": "stone bricks", "face": "top", "size": 16, "variant": "pillar_top", "hash": "844725c84ea83136eb691f3826180d3fd35fe4c820d4b13da56172977b6cad32" },
+    { "prompt": "oak log", "face": "side", "size": 16, "variant": "stripped_side", "hash": "1da54c2370db4c919f48fcee00367ba1c0b467d3b22672680e9b9c50173c581a" },
+    { "prompt": "oak planks", "face": "side", "size": 16, "variant": "door_top", "hash": "6c8efb029cf2301eff2d856982d305042fb007c6e943b1483a76c49df2a1896a" },
+    { "prompt": "oak planks", "face": "side", "size": 16, "variant": "trapdoor", "tint": "#8fd3ff", "hash": "f076659b1304cdea231c757780399e68acdcc385bc85abf3b3d990dff8ae0389" },
+    { "prompt": "cobblestone", "face": "side", "size": 16, "variant": "block_front_lit", "accent": "#f0a030", "hash": "cb9deead661b4e1544586e0fde9c6d033b33546d22e18fbf091b7ea68ab92601" },
+    { "prompt": "obsidian", "face": "side", "size": 16, "variant": "portal", "frames": 4, "tint": "#8a3ad0", "hash": "6fe31865ea371ebb768c8188c28c7d7c80181db8e2b0eca286d93ef4046b7d55" }
   ]
 }

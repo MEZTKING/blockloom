@@ -1202,6 +1202,113 @@ function renderLeavesCutout(ctx) {
   return pick(ctx, ctx.palette, tuneClean(ctx, t), false);
 }
 
+/* ---------- U14: shaped faces drawn from the material's own (tinted) ramp ---------- */
+
+export const FACE_VARIANTS = [
+  'polished', 'pillar_side', 'pillar_top', 'stripped_side', 'stripped_top',
+  'door_top', 'door_bottom', 'trapdoor', 'block_front', 'block_front_lit', 'portal', 'portal_frame',
+];
+
+/* Pixel position on a 16-unit grid, whatever the size, so shapes scale with the face. */
+const grid = (ctx) => [Math.floor((ctx.x * 16) / ctx.size), Math.floor((ctx.y * 16) / ctx.size)];
+
+function renderPolished(ctx) {
+  const [gx, gy] = grid(ctx);
+  let t = 0.56 + (fbm(ctx.u, ctx.v, 3, 3, ctx.seed + 5, 2) - 0.5) * 0.12;
+  if (gx === 0 || gy === 0) t = 0.8;
+  else if (gx === 15 || gy === 15) t = 0.24;
+  else if (gx === 1 || gy === 1) t = 0.66;
+  return pick(ctx, ctx.palette, tuneClean(ctx, t), false);
+}
+
+function renderPillarSide(ctx) {
+  const [gx, gy] = grid(ctx);
+  if (gy <= 1 || gy >= 14) return pick(ctx, ctx.palette, tuneClean(ctx, gy === 0 || gy === 14 ? 0.78 : 0.3), false);
+  const flute = gx % 4;
+  const t = flute === 0 ? 0.25 : flute === 1 ? 0.75 : flute === 2 ? 0.58 : 0.45;
+  return pick(ctx, ctx.palette, tuneClean(ctx, t + (hash2(gx, gy, ctx.seed + 3) - 0.5) * 0.06), false);
+}
+
+function renderPillarTop(ctx) {
+  const [gx, gy] = grid(ctx);
+  const ring = Math.min(gx, gy, 15 - gx, 15 - gy);
+  const t = ring === 0 ? 0.3 : ring === 1 ? 0.78 : ring === 3 ? 0.32 : ring >= 5 ? 0.62 + (hash2(gx, gy, ctx.seed) - 0.5) * 0.08 : 0.55;
+  return pick(ctx, ctx.palette, tuneClean(ctx, t), false);
+}
+
+function renderStrippedSide(ctx) {
+  // Bare wood: long, fine grain lines running up the face, no bark.
+  const grainLine = fbm(ctx.u, ctx.v, 6, 1, ctx.seed + 9, 3, 0.5);
+  const t = 0.5 + (grainLine - 0.5) * 0.7 + (hash2(ctx.x, ctx.y, ctx.seed + 2) - 0.5) * 0.05;
+  return pick(ctx, ctx.palette, tuneClean(ctx, t), false);
+}
+
+function renderStrippedTop(ctx) {
+  const dx = (ctx.x + 0.5) / ctx.size - 0.5;
+  const dy = (ctx.y + 0.5) / ctx.size - 0.5;
+  const dist = Math.sqrt(dx * dx + dy * dy) * 2;
+  const rings = Math.sin((dist * 4.4 + fbm(ctx.u, ctx.v, 3, 3, ctx.seed + 5, 2) * 0.14) * TAU) * 0.5 + 0.5;
+  const edge = Math.max(Math.abs(dx), Math.abs(dy)) > 0.44;
+  return pick(ctx, ctx.palette, tuneClean(ctx, edge ? 0.62 : 0.45 + rings * 0.25), false);
+}
+
+function renderDoor(ctx, part) {
+  const [gx, gy] = grid(ctx);
+  const frame = gx <= 1 || gx >= 14 || (part === 'top' ? gy <= 1 : gy >= 14);
+  if (frame) return pick(ctx, ctx.palette, tuneClean(ctx, gx <= 1 || gy <= 1 ? 0.62 : 0.3), false);
+  if (part === 'top' && gy >= 3 && gy <= 10 && gx >= 3 && gx <= 12 && gx !== 7 && gx !== 8 && gy !== 6) {
+    ctx.alpha = 0; // window panes
+    return ctx.palette[0];
+  }
+  if (part === 'bottom' && gx === 3 && (gy === 4 || gy === 10)) return pick(ctx, ctx.palette, 0.05, false); // hinge pins
+  const board = Math.floor((gx - 2) / 4);
+  const t = (gx - 2) % 4 === 3 ? 0.3 : 0.52 + (hash2(board, part === 'top' ? 1 : 2, ctx.seed) - 0.5) * 0.12;
+  return pick(ctx, ctx.palette, tuneClean(ctx, t), false);
+}
+
+function renderTrapdoor(ctx) {
+  const [gx, gy] = grid(ctx);
+  if (gx <= 1 || gy <= 1 || gx >= 14 || gy >= 14) return pick(ctx, ctx.palette, tuneClean(ctx, gx <= 1 || gy <= 1 ? 0.65 : 0.3), false);
+  const hole = (gx - 2) % 4 >= 1 && (gx - 2) % 4 <= 2 && (gy - 2) % 4 >= 1 && (gy - 2) % 4 <= 2;
+  if (hole) {
+    ctx.alpha = 0;
+    return ctx.palette[0];
+  }
+  return pick(ctx, ctx.palette, tuneClean(ctx, (gy - 2) % 4 === 0 ? 0.62 : 0.45), false);
+}
+
+function renderBlockFront(ctx, lit) {
+  // A furnace-like front: a lit top band, a face of the material, a dark mouth low in the middle.
+  const [gx, gy] = grid(ctx);
+  if (gy <= 2) return pick(ctx, ctx.palette, tuneClean(ctx, gy === 0 ? 0.85 : 0.65), false);
+  const mouth = gx >= 4 && gx <= 11 && gy >= 8 && gy <= 13;
+  if (mouth) {
+    if (gy === 8) return pick(ctx, ctx.palette, 0.08, false);
+    if (!lit) return pick(ctx, ctx.palette, gy >= 12 ? 0.12 : 0, false);
+    const glow = 1 - Math.abs(gx - 7.5) / 5 - (13 - gy) / 10;
+    return pick(ctx, ctx.glow, clamp(0.3 + glow * 0.7), false);
+  }
+  if (gx >= 3 && gx <= 12 && gy >= 7 && gy <= 14) return pick(ctx, ctx.palette, tuneClean(ctx, gy === 14 ? 0.3 : 0.75), false);
+  return renderPolished(ctx);
+}
+
+function renderPortal(ctx) {
+  // A swirl that turns with ctx.frame and tiles; partly see-through.
+  const turn = (ctx.frame || 0) / Math.max(1, ctx.frames || 1);
+  const a = fbm(ctx.u + turn, ctx.v, 3, 3, ctx.seed + 11, 3, 0.55);
+  const b = fbm(ctx.u, ctx.v - turn, 4, 4, ctx.seed + 13, 2, 0.5);
+  const swirl = Math.sin((a * 2 + b + turn) * TAU) * 0.5 + 0.5;
+  ctx.alpha = 170 + Math.round(swirl * 60);
+  return pick(ctx, ctx.palette, clamp(0.2 + swirl * 0.75), false);
+}
+
+function renderPortalFrame(ctx) {
+  const [gx, gy] = grid(ctx);
+  const inset = Math.abs(gx - 7.5) + Math.abs(gy - 7.5) <= 4;
+  if (inset) return pick(ctx, ctx.glow, clamp(0.4 + (7.5 - gx + 7.5 - gy) * 0.06), false);
+  return renderPolished(ctx);
+}
+
 /* Main generator */
 export function renderTextureBuffer(params = {}) {
   const material = getMaterial(params.materialId);
@@ -1324,12 +1431,17 @@ export function renderTextureBuffer(params = {}) {
     y: 0,
     u: 0,
     v: 0,
+    /* Shaped faces glow in the accent asked for, else orange for a lit front, else the material's. */
+    glow: buildPalette(params.overlayAccent || (params.variant === 'block_front_lit' ? '#f0a030' : material.accent || '#b8e264'), { count: 6, spread: 0.46, satBoost: 0.06 }),
+    frame: Number(params.frame) || 0,
+    frames: Number(params.frames) || 1,
   };
 
   const buf = new Uint8ClampedArray(size * size * 4);
   let mode = material.type;
   if (material.type === 'grass') mode = face === 'top' ? 'grassTop' : face === 'bottom' ? 'dirt' : 'grassSide';
   if (material.type === 'log') mode = face === 'side' ? 'logSide' : 'logTop';
+  if (params.variant && FACE_VARIANTS.includes(params.variant)) mode = `variant:${params.variant}`;
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -1368,6 +1480,18 @@ export function renderTextureBuffer(params = {}) {
         case 'metal': rgb = renderMetal(ctx); break;
         case 'copper': rgb = renderCopper(ctx); break;
         case 'leaves_cutout': rgb = renderLeavesCutout(ctx); break;
+        case 'variant:polished': rgb = renderPolished(ctx); break;
+        case 'variant:pillar_side': rgb = renderPillarSide(ctx); break;
+        case 'variant:pillar_top': rgb = renderPillarTop(ctx); break;
+        case 'variant:stripped_side': rgb = renderStrippedSide(ctx); break;
+        case 'variant:stripped_top': rgb = renderStrippedTop(ctx); break;
+        case 'variant:door_top': rgb = renderDoor(ctx, 'top'); break;
+        case 'variant:door_bottom': rgb = renderDoor(ctx, 'bottom'); break;
+        case 'variant:trapdoor': rgb = renderTrapdoor(ctx); break;
+        case 'variant:block_front': rgb = renderBlockFront(ctx, false); break;
+        case 'variant:block_front_lit': rgb = renderBlockFront(ctx, true); break;
+        case 'variant:portal': rgb = renderPortal(ctx); break;
+        case 'variant:portal_frame': rgb = renderPortalFrame(ctx); break;
         case 'ore': {
           rgb = material.host === 'deepslate' ? renderDeepslate(ctx) : renderStone(ctx);
           break;
@@ -1499,6 +1623,9 @@ function resolveRecipe(options = {}) {
   const hue = clampInt(supplied.hue ?? options.hue, -180, 180, 0);
 
   const palette = normalizePalette(supplied.palette ?? options.palette);
+  const variantRaw = supplied.variant ?? options.variant;
+  const variant = FACE_VARIANTS.includes(variantRaw) ? variantRaw : null;
+  const frames = variant === 'portal' ? clampInt(supplied.frames ?? options.frames, 1, 32, 1) : 1;
   const depth = finishPart(supplied.depth ?? options.depth);
   const dither = finishPart(supplied.dither ?? options.dither);
   const clutter = finishPart(supplied.clutter ?? options.clutter);
@@ -1550,6 +1677,8 @@ function resolveRecipe(options = {}) {
     dither,
     clutter,
     tintStrength,
+    variant,
+    frames,
   };
 }
 
@@ -1592,6 +1721,7 @@ export function generate(options = {}) {
   if (options.kind === 'item') return generateItemShape(options);
   if (options.kind === 'plant') return generatePlantShape(options);
   const recipe = resolveRecipe(options);
+  if (recipe.frames > 1) return generateFrames(recipe);
   const texture = renderTextureBuffer({
     materialId: recipe.materialId,
     seed: recipe.seed,
@@ -1610,6 +1740,7 @@ export function generate(options = {}) {
     dither: recipe.dither,
     clutter: recipe.clutter,
     tintStrength: recipe.tintStrength,
+    variant: recipe.variant,
   });
   return {
     width: texture.size,
@@ -1618,6 +1749,23 @@ export function generate(options = {}) {
     recipe: { ...recipe, engineVersion: ENGINE_VERSION },
     version: ENGINE_VERSION,
   };
+}
+
+/* An animated face (a portal) as a vertical strip of `frames` frames, the way packs animate. */
+function generateFrames(recipe) {
+  const size = recipe.size;
+  const rgba = new Uint8ClampedArray(size * size * 4 * recipe.frames);
+  for (let frame = 0; frame < recipe.frames; frame++) {
+    const texture = renderTextureBuffer({
+      materialId: recipe.materialId, seed: recipe.seed, size, face: recipe.face, finish: recipe.finish,
+      grain: recipe.grain, contrast: recipe.contrast, hue: recipe.hue, modifiers: recipe.modifiers,
+      promptColor: recipe.promptColor, overlayAccent: recipe.accent, theme: recipe.theme, palette: recipe.palette,
+      depth: recipe.depth, dither: recipe.dither, clutter: recipe.clutter, tintStrength: recipe.tintStrength,
+      variant: recipe.variant, frame, frames: recipe.frames,
+    });
+    rgba.set(texture.buffer, frame * size * size * 4);
+  }
+  return { width: size, height: size * recipe.frames, rgba, recipe: { ...recipe, engineVersion: ENGINE_VERSION }, version: ENGINE_VERSION };
 }
 
 /* U7: generate({ kind: 'item', shape, tint | promptColor | colour | palette, secondColor, seed, size }).

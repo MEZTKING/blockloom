@@ -28,7 +28,12 @@ export interface LookOptions {
   clutter?: number;
   /** U21: 0..1, how far a tint moves the material's own ramp (1, the default, is all the way). */
   tintStrength?: number;
+  /** U14: a shaped face drawn from the material's ramp (see FACE_VARIANTS). */
+  variant?: FaceVariant;
+  /** U14: a portal's animation frames, returned as a vertical strip (height = size * frames). */
+  frames?: number;
 }
+export type FaceVariant = 'polished' | 'pillar_side' | 'pillar_top' | 'stripped_side' | 'stripped_top' | 'door_top' | 'door_bottom' | 'trapdoor' | 'block_front' | 'block_front_lit' | 'portal' | 'portal_frame';
 
 export interface MaterialRecipe {
   id: string;
@@ -67,6 +72,8 @@ export interface ResolvedRecipe {
   dither: number | null;
   clutter: number | null;
   tintStrength: number | null;
+  variant: FaceVariant | null;
+  frames: number;
   engineVersion: string;
 }
 
@@ -143,6 +150,7 @@ export interface FinishInfo {
 export const ENGINE_VERSION: string;
 /** Below this promptColor saturation a tint only darkens or lightens (U5). */
 export const GREY_TINT_SATURATION: number;
+export const FACE_VARIANTS: FaceVariant[];
 /** The promptColor generate({ tint }) resolves for a material. */
 export function promptColorFromTint(hex: string, materialId: string): PromptColor | null;
 export const MATERIALS: MaterialRecipe[];

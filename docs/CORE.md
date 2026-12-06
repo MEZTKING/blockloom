@@ -1,4 +1,4 @@
-# @blockloom/core v1.12.0
+# @blockloom/core v1.13.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.12.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.13.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.12.0/blockloom-core-1.12.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.13.0/blockloom-core-1.13.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -98,6 +98,17 @@ generate({ recipe: 'oak_planks', finish: 'balanced', depth: 1.6, dither: 0, clut
 ```js
 generate({ recipe: 'sand', tint: '#8fd3ff', tintStrength: 0.5 });
 ```
+
+### Shaped faces: `variant` (U14)
+
+```js
+generate({ recipe: 'stone_bricks', variant: 'pillar_side' });
+generate({ recipe: 'oak_planks', variant: 'door_top', tint: '#8fd3ff' });
+generate({ recipe: 'cobblestone', variant: 'block_front_lit', accent: '#f0a030' });
+generate({ recipe: 'obsidian', variant: 'portal', frames: 8, tint: '#8a3ad0' }); // a 16 x 128 strip
+```
+
+`FACE_VARIANTS`: `polished`, `pillar_side`, `pillar_top`, `stripped_side`, `stripped_top`, `door_top`, `door_bottom`, `trapdoor`, `block_front`, `block_front_lit`, `portal`, `portal_frame`. Each draws a structured face from the material's own ramp, so a tint, `tintStrength` and `palette` work as on any face. Door windows and trapdoor holes are see-through; `portal` is partly see-through, and with `frames` (1 to 32) it returns the frames as a vertical strip, the way resource packs animate. `block_front_lit` and `portal_frame` glow in `accent` (orange by default for the lit front). These faces belong to one block each, so they repeat block by block rather than tiling seamlessly.
 
 All of these are recorded in the resolved `recipe` (`palette`, `depth`, `dither`, `clutter`, `tintStrength` are `null` when not given).
 
@@ -359,7 +370,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.12.0`
+Tag: `core-v1.13.0`
 
 ## Next generators
 
