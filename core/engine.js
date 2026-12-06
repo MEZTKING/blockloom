@@ -60,8 +60,9 @@ function fbm(x, y, cx, cy, seed, octaves = 4, persistence = 0.5) {
 }
 
 function worley(x, y, cells, seed) {
-  const X = x * cells;
-  const Y = y * cells;
+  // Half a cell of phase, as in cellAt(): the tile's edge crosses cells rather than their rims.
+  const X = x * cells + 0.5;
+  const Y = y * cells + 0.5;
   const xi = Math.floor(X);
   const yi = Math.floor(Y);
   let d1 = 999;
@@ -98,6 +99,49 @@ function worley(x, y, cells, seed) {
     cellX: mod(cx0, cells),
     cellY: mod(cy0, cells),
   };
+}
+
+/* Jittered cells on a wrapping n x n grid, with the offset from the nearest point (in cell
+ * units), so a renderer can light a pebble or a clump from the top left. Tiles like worley(). */
+function cellAt(u, v, n, seed, jitter = 0.6) {
+  // Half a cell of phase: the tile's edge runs through the middle of cells, not along a border.
+  const X = u * n + 0.5;
+  const Y = v * n + 0.5;
+  const xi = Math.floor(X);
+  const yi = Math.floor(Y);
+  let d1 = 9;
+  let d2 = 9;
+  let dx = 0;
+  let dy = 0;
+  let id = 0;
+  for (let oy = -1; oy <= 1; oy++) {
+    for (let ox = -1; ox <= 1; ox++) {
+      const cx = xi + ox;
+      const cy = yi + oy;
+      const wx = mod(cx, n);
+      const wy = mod(cy, n);
+      const px = cx + 0.5 + (hash2(wx, wy, seed + 11) - 0.5) * jitter;
+      const py = cy + 0.5 + (hash2(wx, wy, seed + 29) - 0.5) * jitter;
+      const ex = X - px;
+      const ey = Y - py;
+      const d = Math.sqrt(ex * ex + ey * ey);
+      if (d < d1) {
+        d2 = d1;
+        d1 = d;
+        dx = ex;
+        dy = ey;
+        id = wx + wy * n;
+      } else if (d < d2) {
+        d2 = d;
+      }
+    }
+  }
+  return { d1, d2, dx, dy, id, edge: d2 - d1 };
+}
+
+/* Cells per tile for a feature about `pixels` wide at 16 px, keeping the count whole so it tiles. */
+function cellCount(size, pixels) {
+  return Math.max(2, Math.round(16 / pixels) * Math.max(1, Math.round(size / 16)));
 }
 
 const BAYER = [
@@ -165,6 +209,68 @@ function hslToRgb(h, s, l) {
   ];
 }
 
+/* OKLab, used to hold a tinted ramp on the tint's perceived hue. */
+function linearOf(c) {
+  const v = c / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+}
+
+function srgbOf(v) {
+  const c = v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
+  return c * 255;
+}
+
+function rgbToOklab([r8, g8, b8]) {
+  const r = linearOf(r8);
+  const g = linearOf(g8);
+  const b = linearOf(b8);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function oklabToLinear([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+
+/* The colour at OKLab lightness L, chroma C and hue h, with the chroma lowered until it fits. */
+function oklchToRgb(L, C, h) {
+  let chroma = C;
+  for (let step = 0; step < 24; step++) {
+    const lin = oklabToLinear([L, chroma * Math.cos(h), chroma * Math.sin(h)]);
+    if (lin.every((v) => v >= -1e-6 && v <= 1 + 1e-6) || chroma < 1e-4) {
+      return lin.map((v) => clamp(Math.round(srgbOf(clamp(v))), 0, 255));
+    }
+    chroma *= 0.88;
+  }
+  const lin = oklabToLinear([L, 0, 0]);
+  return lin.map((v) => clamp(Math.round(srgbOf(clamp(v))), 0, 255));
+}
+
+/* Each step keeps its lightness and chroma but turns to the hue of the ramp's middle colour
+ * (with a slight turn from shade to light), so a tint reads as the colour asked at every step. */
+function holdHue(ramp, H, S, mid, anchor = null) {
+  const [, ma, mb] = rgbToOklab(hslToRgb(H, S, mid));
+  const hue = anchor == null ? Math.atan2(mb, ma) : anchor;
+  return ramp.map((rgb, i) => {
+    const [L, a, b] = rgbToOklab(rgb);
+    const t = ramp.length > 1 ? i / (ramp.length - 1) : 0.5;
+    return oklchToRgb(L, Math.hypot(a, b), hue + (t - 0.5) * 0.06);
+  });
+}
+
 function hexToHsl(hex) {
   return rgbToHsl(hexToRgb(hex));
 }
@@ -183,14 +289,7 @@ function buildPalette(baseHex, opts = {}) {
   } = opts;
   const H = hueTarget == null ? base.h + hue : hueTarget + hue;
   const L = clamp(base.l + light);
-  let S = clamp(Math.max(base.s, satTarget == null ? base.s : satTarget) + satBoost);
-  if (keepChroma) {
-    /* HSL chroma is S * (1 - |2L - 1|): moving the lightness keeps the colour as strong as the
-     * material's own, never stronger, so a grey tint adds no colour. */
-    const own = 1 - Math.abs(2 * base.l - 1);
-    const moved = 1 - Math.abs(2 * L - 1);
-    if (moved > own) S = clamp(S * (own / Math.max(moved, 1e-6)));
-  }
+  const S = clamp(Math.max(base.s, satTarget == null ? base.s : satTarget) + satBoost);
   /* Keep every step of the ramp distinct: a ramp that would run past black or white is
    * squeezed into the range that is left, and moved inwards when too little is left, instead
    * of clipping several steps onto one colour (which flattened light tints). */
@@ -203,7 +302,8 @@ function buildPalette(baseHex, opts = {}) {
     if (low <= lowLimit) high = low + minimum;
     else low = high - minimum;
   }
-  return Array.from({ length: count }, (_, i) => {
+  const anchorHue = opts.anchor == null ? null : opts.anchor;
+  const ramp = Array.from({ length: count }, (_, i) => {
     const t = i / (count - 1);
     return hslToRgb(
       H + (t - 0.5) * 13,
@@ -211,6 +311,40 @@ function buildPalette(baseHex, opts = {}) {
       lerp(low, high, t),
     );
   });
+  if (keepChroma && light !== 0) {
+    /* A grey tint moves the lightness only: no step may be more colourful (OKLab chroma) than
+     * the same step of the material's own ramp. */
+    const own = buildPalette(baseHex, { ...opts, light: 0, keepChroma: false });
+    return ramp.map((rgb, i) => {
+      const [Lk, a, b] = rgbToOklab(rgb);
+      const [, oa, ob] = rgbToOklab(own[i]);
+      const chroma = Math.hypot(a, b);
+      const limit = Math.hypot(oa, ob);
+      return chroma <= limit ? rgb : oklchToRgb(Lk, limit, Math.atan2(b, a));
+    });
+  }
+  return hueTarget == null ? ramp : holdHue(ramp, H, S, (low + high) / 2, anchorHue);
+}
+
+const COPPER_PATINA = '#4f9a80';
+
+function copperPalettes(material, tint) {
+  const stage = Number(material.stage) || 0;
+  const metalBase = stage >= 2 ? '#a5735a' : material.base;
+  /* At most seven colours: five metal steps when fresh, four and three patina steps once it
+   * weathers, three and four when oxidised. Steps stay close enough that a lone pixel one step
+   * off does not read as a speckle. */
+  const metalSteps = stage === 0 ? 5 : stage >= 3 ? 3 : 4;
+  const patinaSteps = stage >= 3 ? 4 : 3;
+  const metal = buildPalette(metalBase, { ...tint, count: metalSteps, spread: 0.09 * (metalSteps - 1) });
+  const patina = buildPalette(stage >= 3 ? material.base : COPPER_PATINA, {
+    ...tint,
+    satTarget: tint.satTarget == null ? null : tint.satTarget * 0.8,
+    light: (tint.light || 0) + (tint.hueTarget == null ? 0 : 0.06),
+    count: patinaSteps,
+    spread: 0.08 * (patinaSteps - 1),
+  });
+  return { metal, patina };
 }
 
 function shiftRgb([r, g, b], amount) {
@@ -316,6 +450,12 @@ function tune(ctx, t) {
   return clamp(0.5 + (t - 0.5) * ctx.depth + (hash2(ctx.x, ctx.y, ctx.seed + 991) - 0.5) * ctx.grain * 0.13);
 }
 
+/* tune() without its per-pixel grain: for short ramps, where one grain flip is a whole step
+ * and reads as salt and pepper. */
+function tuneClean(ctx, t) {
+  return clamp(0.5 + (t - 0.5) * ctx.depth);
+}
+
 function pick(ctx, palette, value, dither = true) {
   let v = clamp(value);
   if (dither) v += bayer(ctx.x, ctx.y) * 0.065 * ctx.dither;
@@ -329,15 +469,27 @@ function topBorder(y, size) {
 
 /* Stone-family renderers */
 function renderStone(ctx) {
-  const broad = fbm(ctx.u, ctx.v, 2, 2, ctx.seed + 1, 3, 0.58);
-  const medium = fbm(ctx.u, ctx.v, 4, 4, ctx.seed + 8, 4, 0.52);
-  const fine = fbm(ctx.u, ctx.v, 8, 8, ctx.seed + 44, 2, 0.5);
+  /* Blotchy stone with short chiselled dashes: a dark stroke two to three pixels long with a
+   * lit pixel under it. Dashes run along rows and wrap, so the face tiles. */
+  const broad = fbm(ctx.u, ctx.v, 3, 3, ctx.seed + 1, 3, 0.55);
+  const medium = fbm(ctx.u, ctx.v, 6, 6, ctx.seed + 8, 2, 0.5);
   const grain = hash2(ctx.x, ctx.y, ctx.seed + 80) - 0.5;
-  let t = 0.5 + (broad - 0.5) * 0.42 + (medium - 0.5) * 0.38 + (fine - 0.5) * 0.26;
-  t += grain * 0.11 * ctx.grain;
-  if (hash2(ctx.x, ctx.y, ctx.seed + 3) < 0.045 * ctx.clutter) t -= 0.17;
-  else if (grain > 0.44) t += 0.055;
+  let t = 0.52 + (broad - 0.5) * 0.85 + (medium - 0.5) * 0.3 + grain * 0.08 * ctx.grain;
+  const dash = stoneDash(ctx, ctx.x, ctx.y);
+  if (dash) t -= 0.24;
+  else if (stoneDash(ctx, ctx.x, mod(ctx.y - 1, ctx.size))) t += 0.12;
   return pick(ctx, ctx.palette, tune(ctx, t));
+}
+
+function stoneDash(ctx, x, y) {
+  const unit = Math.max(1, Math.round(ctx.size / 16));
+  const length = 4 * unit;
+  const shift = Math.floor(hash2(y, 5, ctx.seed + 61) * length);
+  const along = mod(x + shift, ctx.size);
+  const segment = Math.floor(along / length);
+  const inside = along % length;
+  const span = 2 + Math.floor(hash2(segment, y, ctx.seed + 63) * 2) * unit;
+  return inside < span && hash2(segment, y, ctx.seed + 62) < 0.1 * ctx.clutter;
 }
 
 function celestialOverlay(buf, ctx, accent) {
@@ -377,12 +529,15 @@ function renderBricks(ctx) {
   const size = ctx.size;
   const rowH = Math.max(3, Math.round(size / 4));
   const brickW = rowH * 2;
-  const row = Math.floor(ctx.y / rowH);
+  // Phase: the tile's edges run through the middle of bricks, not along the mortar.
+  const y = mod(ctx.y + Math.floor(rowH / 2), size);
+  const x = mod(ctx.x + Math.floor(brickW / 4), size);
+  const row = Math.floor(y / rowH);
   const offset = (row & 1) * Math.floor(brickW / 2);
-  const lx = mod(ctx.x + offset, brickW);
-  const ly = ctx.y % rowH;
+  const lx = mod(x + offset, brickW);
+  const ly = y % rowH;
   const mortar = ly === 0 || lx === 0;
-  const brickId = row * 31 + Math.floor((ctx.x + offset) / brickW);
+  const brickId = row * 31 + Math.floor(mod(x + offset, size) / brickW);
   let t;
   if (mortar) {
     const n = 0.24 + (hash2(ctx.x, ctx.y, ctx.seed + 11) - 0.5) * 0.11;
@@ -406,13 +561,13 @@ function renderDeepslate(ctx) {
 }
 
 function renderGravel(ctx) {
-  const cells = ctx.size <= 16 ? 5 : 7;
-  const w = worley(ctx.u, ctx.v, cells, ctx.seed + 22);
-  const shade = hash2(w.id, 3, ctx.seed);
-  let t = 0.42 + shade * 0.35;
-  t += (fbm(ctx.u, ctx.v, cells * 2, cells * 2, ctx.seed + 72, 2) - 0.5) * 0.25;
-  if (w.edge < 0.055) t -= 0.22;
-  t -= w.d1 * 0.09;
+  /* Rounded pebbles, each lit from the top left, with dark gaps between them. */
+  const cell = cellAt(ctx.u, ctx.v, cellCount(ctx.size, 4), ctx.seed + 22, 0.7);
+  const tone = hash2(cell.id, 3, ctx.seed) - 0.5;
+  if (cell.edge < 0.12) return pick(ctx, ctx.palette, tune(ctx, 0.06), false);
+  let t = 0.54 + tone * 0.42 - (cell.dx + cell.dy) * 0.42;
+  if (cell.edge < 0.24) t -= 0.12;
+  t += (hash2(ctx.x, ctx.y, ctx.seed + 72) - 0.5) * 0.08 * ctx.grain;
   return pick(ctx, ctx.palette, tune(ctx, t));
 }
 
@@ -427,21 +582,31 @@ function renderObsidian(ctx) {
 
 /* Earth-family renderers */
 function renderDirt(ctx) {
-  const n = fbm(ctx.u, ctx.v, 4, 4, ctx.seed + 13, 4, 0.55);
-  const coarse = fbm(ctx.u, ctx.v, 2, 2, ctx.seed + 90, 2);
-  let t = 0.46 + (n - 0.5) * 0.65 + (coarse - 0.5) * 0.27;
-  const pebble = hash2(ctx.x, ctx.y, ctx.seed + 7);
-  if (pebble > 0.94) t += 0.16;
-  else if (pebble < 0.055) t -= 0.18;
+  /* Crumbly soil: small clods lit from the top left, fine mottling, light crumbs and dark pits. */
+  const cell = cellAt(ctx.u, ctx.v, cellCount(ctx.size, 3), ctx.seed + 13, 0.8);
+  const mottle = fbm(ctx.u, ctx.v, 4, 4, ctx.seed + 90, 3, 0.55);
+  let t = 0.46 + (mottle - 0.5) * 0.55 + (hash2(cell.id, 9, ctx.seed) - 0.5) * 0.2 - (cell.dx + cell.dy) * 0.16;
+  if (cell.edge < 0.1) t -= 0.12;
+  const crumb = hash2(ctx.x, ctx.y, ctx.seed + 7);
+  if (crumb > 1 - 0.05 * ctx.clutter) t += 0.2;
+  else if (crumb < 0.05 * ctx.clutter) t -= 0.22;
   return pick(ctx, ctx.palette, tune(ctx, t));
 }
 
 function grassTop(ctx, palette = ctx.palette, origin = 0) {
-  const n = fbm(ctx.u, ctx.v, 4, 5, ctx.seed + 15 + origin, 4, 0.55);
-  let t = 0.48 + (n - 0.5) * 0.5;
-  const blade = hash2(ctx.x, ctx.y, ctx.seed + 25 + origin);
-  if (blade > 0.89) t += 0.13 * ctx.clutter;
-  else if (blade < 0.08) t -= 0.14 * ctx.clutter;
+  /* Grass seen from above: short upright blade strokes, light and dark, over a soft field. */
+  const n = fbm(ctx.u, ctx.v, 4, 4, ctx.seed + 15 + origin, 3, 0.55);
+  let t = 0.5 + (n - 0.5) * 0.45;
+  const unit = Math.max(1, Math.round(ctx.size / 16));
+  const length = 3 * unit;
+  const column = Math.floor(ctx.x / unit);
+  const shift = Math.floor(hash2(column, 1, ctx.seed + 23 + origin) * length);
+  const along = mod(ctx.y + shift, ctx.size);
+  const stroke = Math.floor(along / length);
+  const blade = hash2(column, stroke, ctx.seed + 25 + origin);
+  const tip = along % length < unit;
+  if (blade > 1 - 0.26 * ctx.clutter) t += tip ? 0.24 : 0.14;
+  else if (blade < 0.22 * ctx.clutter) t -= tip ? 0.1 : 0.2;
   return pick(ctx, palette, tune(ctx, t));
 }
 
@@ -466,12 +631,14 @@ function renderGrassSide(ctx) {
 }
 
 function renderSand(ctx) {
+  /* Fine, pale and low in contrast: soft diagonal ripples and single bright or dark grains. */
   const fine = hash2(ctx.x, ctx.y, ctx.seed + 92);
-  const waves = Math.sin((ctx.u * 3 + ctx.v * 1.7) * TAU + ctx.seed) * 0.035;
-  const n = fbm(ctx.u, ctx.v, 4, 4, ctx.seed + 18, 3);
-  let t = 0.56 + (n - 0.5) * 0.28 + waves + (fine - 0.5) * 0.12 * ctx.grain;
-  if (fine > 0.9) t += 0.08;
-  if (fine < 0.06) t -= 0.09;
+  const ripple = Math.sin((ctx.u * 2 + ctx.v * 3) * TAU + hash2(1, 2, ctx.seed + 18) * TAU);
+  const n = fbm(ctx.u, ctx.v, 4, 4, ctx.seed + 18, 2);
+  let t = 0.6 + (n - 0.5) * 0.18 + (ripple > 0.55 ? 0.09 : ripple < -0.6 ? -0.07 : 0);
+  t += (fine - 0.5) * 0.06 * ctx.grain;
+  if (fine > 1 - 0.06 * ctx.clutter) t += 0.16;
+  else if (fine < 0.04 * ctx.clutter) t -= 0.16;
   return pick(ctx, ctx.palette, tune(ctx, t));
 }
 
@@ -505,8 +672,10 @@ function renderMoss(ctx) {
 function renderPlanks(ctx) {
   const size = ctx.size;
   const boardH = Math.max(3, Math.round(size / 4));
-  const row = Math.floor(ctx.y / boardH);
-  const ly = ctx.y % boardH;
+  // Phase: the tile's top and bottom edges run through a board, not along a joint.
+  const y = mod(ctx.y + Math.floor(boardH / 2), size);
+  const row = Math.floor(y / boardH);
+  const ly = y % boardH;
   const boardTone = hash2(row, 3, ctx.seed + 18) - 0.5;
   const grain = fbm(ctx.u, ctx.v, 1, 9, ctx.seed + 8, 4, 0.6);
   const knot = hash2(Math.floor(ctx.x / Math.max(2, size / 8)), row, ctx.seed + 71);
@@ -528,11 +697,20 @@ function renderPlanks(ctx) {
 }
 
 function renderLogSide(ctx) {
-  const grooves = 1 - Math.abs(fbm(ctx.u, ctx.v, 7, 2, ctx.seed + 2, 4, 0.58) * 2 - 1);
-  const fine = fbm(ctx.u, ctx.v, 4, 8, ctx.seed + 44, 3);
-  let t = 0.5 - grooves * 0.35 + (fine - 0.5) * 0.3;
-  t += (hash2(ctx.x, ctx.y, ctx.seed + 3) - 0.5) * 0.1 * ctx.grain;
-  if (hash2(ctx.x, 0, ctx.seed + 12) > 0.84) t -= 0.16;
+  /* Bark: vertical ridges that wander a little, dark crevices between them and a lit left
+   * edge on each ridge. Ridges and wander are periodic, so the side tiles. */
+  const ridgeAt = (x) => {
+    const u = (x + 0.5) / ctx.size;
+    const wander = (vnoise(u, ctx.v, 2, 2, ctx.seed + 3) - 0.5) * 0.12;
+    return fbm(u + wander, ctx.v, 8, 1, ctx.seed + 2, 2, 0.4);
+  };
+  const ridge = ridgeAt(ctx.x);
+  const left = ridgeAt(mod(ctx.x - 1, ctx.size));
+  let t = 0.12 + ridge * 0.8;
+  if (ridge < 0.36) t = 0.08 + ridge * 0.2;
+  else if (ridge - left > 0.08) t += 0.14;
+  t += (fbm(ctx.u, ctx.v, 4, 8, ctx.seed + 44, 2) - 0.5) * 0.16;
+  t += (hash2(ctx.x, ctx.y, ctx.seed + 3) - 0.5) * 0.08 * ctx.grain;
   return pick(ctx, ctx.palette, tune(ctx, t));
 }
 
@@ -583,10 +761,13 @@ function renderEndStone(ctx) {
 
 function renderPrismarine(ctx) {
   const tile = 4;
-  const gx = Math.floor(ctx.x / tile);
-  const gy = Math.floor(ctx.y / tile);
-  const lx = ctx.x % tile;
-  const ly = ctx.y % tile;
+  // Phase: the tile's edges run through the middle of the small slabs, not along their joints.
+  const x = mod(ctx.x + tile / 2, ctx.size);
+  const y = mod(ctx.y + tile / 2, ctx.size);
+  const gx = Math.floor(x / tile);
+  const gy = Math.floor(y / tile);
+  const lx = x % tile;
+  const ly = y % tile;
   const tone = hash2(gx, gy, ctx.seed + 31) - 0.5;
   const n = fbm(ctx.u, ctx.v, 4, 4, ctx.seed + 9, 3);
   let t = 0.5 + tone * 0.18 + (n - 0.5) * 0.35;
@@ -656,6 +837,32 @@ function paintOre(buf, ctx, accent) {
       const glintX = mod(cx - 1, size);
       const glintY = mod(cy - 1, size);
       put(buf, size, glintX, glintY, [255, 255, 244]);
+    }
+  }
+}
+
+/* Recolours a pixel unlike all four neighbours (wrapping, so tiling holds) to the colour three
+ * or four of them share: short ramps then read as surfaces rather than salt and pepper. */
+function despeckle(buf, size) {
+  const source = buf.slice();
+  const key = (x, y) => {
+    const i = (mod(y, size) * size + mod(x, size)) * 4;
+    return (source[i] << 16) | (source[i + 1] << 8) | source[i + 2];
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const own = key(x, y);
+      const around = [key(x + 1, y), key(x - 1, y), key(x, y + 1), key(x, y - 1)];
+      if (around.includes(own)) continue;
+      const counts = new Map();
+      for (const k of around) counts.set(k, (counts.get(k) || 0) + 1);
+      let best = null;
+      for (const [k, n] of counts) if (n >= 3) best = k;
+      if (best === null) continue;
+      const i = (y * size + x) * 4;
+      buf[i] = (best >> 16) & 255;
+      buf[i + 1] = (best >> 8) & 255;
+      buf[i + 2] = best & 255;
     }
   }
 }
@@ -910,23 +1117,35 @@ function renderMetal(ctx) {
 }
 
 function renderCopper(ctx) {
+  /* Copper sheet on a small ramp: a broad diagonal sheen and small hammer marks lit from the
+   * top left. Patina gathers in the marks' creases and spreads with each ageing stage; it is drawn from its own small
+   * ramp, which follows the tint like the metal does. No blending, so the colours stay few. */
   const stage = Number(ctx.material.stage) || 0;
-  const n = fbm(ctx.u, ctx.v, 4, 4, ctx.seed + 41, 4);
-  const patina = fbm(ctx.u, ctx.v, 2, 2, ctx.seed + 77, 3);
-  let t = 0.54 + (n - 0.5) * 0.2;
-  let rgb = pick(ctx, ctx.palette, tune(ctx, t));
-  const green = [66, 145, 116];
-  const strength = stage * 0.2 + Math.max(0, patina - 0.48) * 0.7;
-  if (strength > 0) rgb = mixRgb(rgb, green, Math.min(0.72, strength));
-  if (hash2(ctx.x, ctx.y, ctx.seed + 15) > 0.985) rgb = mixRgb(rgb, ctx.accent[3] || green, 0.4);
-  return rgb;
+  const cell = cellAt(ctx.u, ctx.v, cellCount(ctx.size, 3), ctx.seed + 41, 0.6);
+  const sheen = Math.sin((ctx.u + ctx.v) * TAU + hash2(2, 3, ctx.seed + 40) * TAU);
+  let t = 0.55 + sheen * 0.2 - (cell.dx + cell.dy) * 0.26;
+  if (cell.edge < 0.08 && hash2(cell.id, 5, ctx.seed) < 0.5) t -= 0.12;
+  if (stage > 0) {
+    const field = fbm(ctx.u, ctx.v, 3, 3, ctx.seed + 77, 3, 0.55) + (cell.edge < 0.2 ? 0.1 : 0);
+    const threshold = [1, 0.68, 0.52, 0.34][Math.min(3, stage)];
+    if (field > threshold) return pick(ctx, ctx.patinaPalette, tuneClean(ctx, t + (field - threshold) * 0.4), false);
+  }
+  return pick(ctx, ctx.metalPalette, tuneClean(ctx, t), false);
 }
 
 function renderLeavesCutout(ctx) {
-  const rgb = renderLeaves(ctx);
-  const thickness = vnoise(ctx.u, ctx.v, 4, 4, ctx.seed + 121);
-  ctx.alpha = thickness < 0.34 ? 0 : 255;
-  return rgb;
+  /* A cut-out canopy: overlapping clumps of leaves, each lit from the top left and darker at
+   * its rim, with see-through gaps where the clumps do not meet. */
+  const cell = cellAt(ctx.u, ctx.v, cellCount(ctx.size, 4), ctx.seed + 9, 0.75);
+  const reach = 0.56 + (vnoise(ctx.u, ctx.v, 4, 4, ctx.seed + 121) - 0.5) * 0.3;
+  const hole = hash2(ctx.x, ctx.y, ctx.seed + 33) < 0.03 * ctx.clutter;
+  if (cell.d1 > reach || hole) {
+    ctx.alpha = 0;
+    return ctx.palette[1];
+  }
+  let t = 0.56 + (hash2(cell.id, 7, ctx.seed) - 0.5) * 0.24 - (cell.dx + cell.dy) * 0.28;
+  if (cell.d1 > reach - 0.14) t -= 0.12;
+  return pick(ctx, ctx.palette, tuneClean(ctx, t), false);
 }
 
 /* Main generator */
@@ -947,12 +1166,19 @@ export function renderTextureBuffer(params = {}) {
   const hueTarget = colouredTint ? promptColor.hue : null;
   const satTarget = colouredTint ? Math.max(promptColor.sat, 0.24) : null;
   const lightShift = promptColor ? Number(promptColor.light) || 0 : 0;
+  /* The OKLab hue of the colour asked (the tint at its own lightness): every tinted ramp holds it. */
+  let anchor = null;
+  if (colouredTint) {
+    const [, aa, ab] = rgbToOklab(hslToRgb(hueTarget + (params.hue || 0), promptColor.sat, clamp(hexToHsl(material.base).l + lightShift)));
+    anchor = Math.atan2(ab, aa);
+  }
 
   const palette = buildPalette(material.base, {
     hue: params.hue || 0,
     hueTarget,
     satTarget,
     light: lightShift,
+    anchor,
     keepChroma: Boolean(promptColor) && !colouredTint,
     count: size <= 16 ? 8 : size <= 32 ? 10 : 12,
     spread: 0.4,
@@ -996,12 +1222,24 @@ export function renderTextureBuffer(params = {}) {
     spread: 0.38,
   });
 
+  /* Copper: a short metal ramp and a shorter patina ramp; a tint moves both to its hue. */
+  const copperRamps = material.type === 'copper' ? copperPalettes(material, {
+    hue: params.hue || 0,
+    hueTarget,
+    satTarget,
+    light: lightShift,
+    anchor,
+    keepChroma: Boolean(promptColor) && !colouredTint,
+  }) : null;
+
   const ctx = {
     size,
     seed,
     face,
     material,
     palette,
+    metalPalette: copperRamps?.metal,
+    patinaPalette: copperRamps?.patina,
     accent,
     greenPalette,
     dirtPalette,
@@ -1067,6 +1305,7 @@ export function renderTextureBuffer(params = {}) {
     }
   }
 
+  if (mode === 'copper') despeckle(buf, size);
   if (mode === 'ore') paintOre(buf, ctx, accent);
 
   if (mods.has('mossy')) mossOverlay(buf, ctx, 1, greenPalette, darkPalette);
