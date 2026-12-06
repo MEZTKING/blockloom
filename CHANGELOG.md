@@ -1,5 +1,20 @@
 # Changelog
 
+## @blockloom/core 1.11.0 (tag `core-v1.11.0`)
+
+Adds only; no golden moved. The skin engine stays at 1.0.0.
+
+### Added
+
+- **Worn layers (U10):** named skin layouts, each with its own default coat.
+  - `armor_layer_1` (helmet, chest, arms and boots) and `armor_layer_2` (waist and legs) are 64×32.
+  - `horse_armor_layer` is 64×64 and `wolf_armor_layer` is 64×32. Their boxes come from MSM's layouts.
+  - New coat `metal`: plates with a lit rim and rivets, with `accent` as trim on each box's bottom edge.
+- **Villager and boat sheets (U12):**
+  - `villager_robe` is 64×64, with the body and coat boxes MSM uses, and the new `cloth` coat (weave, folds, `accent` on the hem).
+  - `boat_layer` (128×64) and `chest_boat_layer` (128×128) are wood all over, with the new `planks` coat. Pass `boxes` if you want only the faces painted.
+- 7 new skin goldens (19 in all), and a test of the named layouts' sizes, coats and face positions.
+
 ## @blockloom/core 1.10.0 (tag `core-v1.10.0`)
 
 Adds only; no golden moved. Item art stays at 1.1.0; plant sprites share its version.

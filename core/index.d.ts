@@ -355,7 +355,8 @@ export const ITEM_ART_ENGINE_VERSION: string;
 
 /** U9: a box on a box-UV sheet: faces unfold from column u, row v (w across, h down, d deep). */
 export interface SkinBox { name?: string | null; u: number; v: number; w: number; h: number; d: number; }
-export type SkinCoat = 'fur' | 'scales' | 'smooth' | 'stone' | 'slime';
+export type SkinCoat = 'fur' | 'scales' | 'smooth' | 'stone' | 'slime' | 'metal' | 'cloth' | 'planks';
+export type SkinLayoutName = 'humanoid' | 'quadruped' | 'armor_layer_1' | 'armor_layer_2' | 'horse_armor_layer' | 'wolf_armor_layer' | 'villager_robe' | 'boat_layer' | 'chest_boat_layer';
 export type SkinFace = 'top' | 'bottom' | 'east' | 'front' | 'west' | 'back';
 export interface SkinRecipe {
   layout: string | null;
@@ -372,7 +373,7 @@ export interface GeneratedSkin { width: number; height: number; rgba: Uint8Clamp
 /** Paint a coat onto box-UV faces (or, with no boxes, evenly over the whole sheet). */
 export function generateSkin(options?: {
   boxes?: SkinBox[];
-  layout?: 'humanoid' | 'quadruped';
+  layout?: SkinLayoutName;
   width?: number;
   height?: number;
   coat?: SkinCoat;
@@ -384,7 +385,8 @@ export function generateSkin(options?: {
 }): GeneratedSkin;
 /** Where each face of a box sits on the sheet. */
 export function skinFaces(box: SkinBox): { face: SkinFace; x: number; y: number; w: number; h: number }[];
-export const SKIN_LAYOUTS: Record<'humanoid' | 'quadruped', { width: number; height: number; boxes: SkinBox[] }>;
+/** Named layouts; `coat` is the layout's default coat. Boat sheets have no boxes: an even coat. */
+export const SKIN_LAYOUTS: Record<SkinLayoutName, { width: number; height: number; coat?: SkinCoat; boxes: SkinBox[] }>;
 export const SKIN_COATS: SkinCoat[];
 export const SKIN_ENGINE_VERSION: string;
 

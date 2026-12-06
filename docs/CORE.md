@@ -1,4 +1,4 @@
-# @blockloom/core v1.10.0
+# @blockloom/core v1.11.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.10.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.11.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.10.0/blockloom-core-1.10.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.11.0/blockloom-core-1.11.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -168,7 +168,8 @@ generateSkin({ width: 64, height: 32, coat: 'smooth', colour: '#c8a080' }); // a
 - Coats: `fur`, `scales`, `smooth`, `stone`, `slime` (slightly see-through). `accent` is the belly (`fur`, `smooth`: the bottom and the lower front) or the spots (`scales`, `stone`); it defaults to a darker shade of `colour`.
 - Every face pixel is mapped to a point on the box in 3D and the coat is drawn from that point, so neighbouring faces agree when the box is folded. Pixels outside every face stay see-through. Tops are lit, bottoms shaded.
 - `SKIN_LAYOUTS.humanoid` (64×64) and `SKIN_LAYOUTS.quadruped` (64×32) are ready-made layouts. Leave out `boxes` and `layout` to paint the whole sheet evenly (for variants of any width and height).
-- `SKIN_ENGINE_VERSION = 1.0.0`; `core/skin-golden.json` pins 12 cases.
+- Worn layers (U10) and villager and boat sheets (U12) are named layouts with their own default coat: `armor_layer_1` and `armor_layer_2` (64×32, `metal`), `horse_armor_layer` (64×64) and `wolf_armor_layer` (64×32, `metal`), `villager_robe` (64×64, `cloth`: the body and coat boxes), and `boat_layer` (128×64) and `chest_boat_layer` (128×128), wood all over (`planks`). `metal` draws plates with a lit rim and rivets and puts `accent` on each box's bottom edge as trim; `cloth` draws a weave with folds and puts `accent` on the hem.
+- `SKIN_ENGINE_VERSION = 1.0.0`; `core/skin-golden.json` pins 19 cases.
 
 ## Item pictures
 
@@ -342,7 +343,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.10.0`
+Tag: `core-v1.11.0`
 
 ## Next generators
 

@@ -126,9 +126,68 @@ export const SKIN_LAYOUTS = {
       { name: 'leg', u: 0, v: 16, w: 4, h: 6, d: 4 },
     ],
   },
+  /* U10 worn layers: the humanoid armour sheets (layer 1: helmet, chest, arms, boots; layer 2:
+   * the leggings' waist and legs) and the horse and wolf armour sheets. */
+  armor_layer_1: {
+    width: 64,
+    height: 32,
+    coat: 'metal',
+    boxes: [
+      { name: 'head', u: 0, v: 0, w: 8, h: 8, d: 8 },
+      { name: 'body', u: 16, v: 16, w: 8, h: 12, d: 4 },
+      { name: 'arm', u: 40, v: 16, w: 4, h: 12, d: 4 },
+      { name: 'boot', u: 0, v: 16, w: 4, h: 12, d: 4 },
+    ],
+  },
+  armor_layer_2: {
+    width: 64,
+    height: 32,
+    coat: 'metal',
+    boxes: [
+      { name: 'waist', u: 16, v: 16, w: 8, h: 12, d: 4 },
+      { name: 'leg', u: 0, v: 16, w: 4, h: 12, d: 4 },
+    ],
+  },
+  horse_armor_layer: {
+    width: 64,
+    height: 64,
+    coat: 'metal',
+    boxes: [
+      { name: 'body', u: 0, v: 32, w: 10, h: 10, d: 22 },
+      { name: 'neck', u: 0, v: 35, w: 4, h: 12, d: 7 },
+      { name: 'head', u: 0, v: 13, w: 6, h: 5, d: 7 },
+      { name: 'muzzle', u: 0, v: 25, w: 4, h: 5, d: 5 },
+      { name: 'ear', u: 19, v: 16, w: 2, h: 3, d: 1 },
+      { name: 'leg', u: 48, v: 21, w: 4, h: 11, d: 4 },
+    ],
+  },
+  wolf_armor_layer: {
+    width: 64,
+    height: 32,
+    coat: 'metal',
+    boxes: [
+      { name: 'head', u: 0, v: 0, w: 6, h: 6, d: 4 },
+      { name: 'body', u: 21, v: 0, w: 8, h: 6, d: 7 },
+      { name: 'upper_body', u: 18, v: 14, w: 6, h: 9, d: 6 },
+      { name: 'leg', u: 0, v: 18, w: 2, h: 8, d: 2 },
+    ],
+  },
+  /* U12: villager clothes over the villager layout (body and coat), and the boat sheets, which
+   * are wood all over, so they take an even coat of boards. */
+  villager_robe: {
+    width: 64,
+    height: 64,
+    coat: 'cloth',
+    boxes: [
+      { name: 'body', u: 16, v: 20, w: 8, h: 12, d: 6 },
+      { name: 'coat', u: 0, v: 38, w: 8, h: 20, d: 6 },
+    ],
+  },
+  boat_layer: { width: 128, height: 64, coat: 'planks', boxes: [] },
+  chest_boat_layer: { width: 128, height: 128, coat: 'planks', boxes: [] },
 };
 
-export const SKIN_COATS = ['fur', 'scales', 'smooth', 'stone', 'slime'];
+export const SKIN_COATS = ['fur', 'scales', 'smooth', 'stone', 'slime', 'metal', 'cloth', 'planks'];
 
 /* The faces of a box: where each sits on the sheet, its size, and how a face pixel (i, j)
  * maps to a point (x, y, z) on the box (x across, y down, z front to back). */
@@ -173,6 +232,33 @@ const COATS = {
     const crack = Math.abs(noise3(x, y, z, 2.2, ctx.seed + 17) - 0.5) < 0.04;
     return { t: crack ? 0.05 : 0.25 + blotch * 0.6, accent: ctx.spots(p) };
   },
+  metal(p, ctx) {
+    // Armour plate: broad smooth panels, a lit rim along each panel's top and rivets.
+    const [x, y, z] = p;
+    // Panels run down the sides and front to back across the top and bottom.
+    const along = ctx.face === 'top' || ctx.face === 'bottom' ? z : y;
+    const panel = Math.floor(along / 4);
+    const inPanel = along - panel * 4;
+    const rivet = inPanel > 1.5 && inPanel < 2.5 && Math.round(x + z) % 4 === 1;
+    const sheen = noise3(x, y, z, 6, ctx.seed + 31);
+    return { t: rivet ? 0.95 : inPanel < 1 ? 0.8 : inPanel > 3 ? 0.2 : 0.4 + sheen * 0.25, accent: ctx.trim(p) };
+  },
+  cloth(p, ctx) {
+    // Woven cloth: a fine weave, soft folds running down and a trim band at the hem.
+    const [x, y, z] = p;
+    const weave = (Math.floor(x + z) + Math.floor(y)) % 2 === 0 ? 0.06 : -0.06;
+    const fold = noise3(x * 1.6, y * 0.3, z * 1.6, 2.4, ctx.seed + 37);
+    return { t: 0.35 + fold * 0.4 + weave, accent: ctx.hem(p) };
+  },
+  planks(p, ctx) {
+    // Boards four pixels high with dark joints, staggered ends and a little grain.
+    const [x, y] = p;
+    const row = Math.floor(y / 4);
+    const offset = (row % 2) * 8;
+    const joint = y - row * 4 > 3 || (Math.floor(x + offset) % 16 === 0);
+    const grain = noise3(x * 0.25, y * 2, row, 1.5, ctx.seed + 41);
+    return { t: joint ? 0.05 : 0.35 + grain * 0.45 + (hash3(Math.floor((x + offset) / 16), row, 3, ctx.seed) - 0.5) * 0.2, accent: false };
+  },
   slime(p, ctx) {
     const [x, y, z] = p;
     const gel = noise3(x, y, z, 5, ctx.seed + 19);
@@ -196,7 +282,7 @@ export function generateSkin(options = {}) {
   const layout = SKIN_LAYOUTS[options.layout] || null;
   const width = Math.max(1, Math.min(512, Math.round(Number(options.width ?? layout?.width) || 64)));
   const height = Math.max(1, Math.min(512, Math.round(Number(options.height ?? layout?.height) || 64)));
-  const coat = SKIN_COATS.includes(options.coat) ? options.coat : 'fur';
+  const coat = SKIN_COATS.includes(options.coat) ? options.coat : layout?.coat || 'fur';
   const colour = normalizeHex(options.colour ?? options.color) || '#8a6a4a';
   const accentHex = normalizeHex(options.accent) || null;
   const seed = Math.max(1, Math.min(999999999, Math.round(Number(options.seed) || 1)));
@@ -216,9 +302,13 @@ export function generateSkin(options = {}) {
   const paint = (px, py, point, face, box, index) => {
     if (px < 0 || py < 0 || px >= width || py >= height) return;
     const ctx = {
+      face,
       seed: seed + index * 977,
       belly: ([, y, z]) => face === 'bottom' || (face === 'front' && box && y > box.h * 0.55 && box.h >= box.w),
       spots: ([x, y, z]) => noise3(x + 40, y, z, 2.2, seed + index * 977 + 29) > 0.8,
+      // Armour trim on the bottom edge of each box; a robe's hem on its lowest rows.
+      trim: ([, y]) => Boolean(box) && y > box.h - 1.2,
+      hem: ([, y]) => Boolean(box) && y > box.h - 2.2,
     };
     const { t, accent: useAccent, alpha = 255 } = COATS[coat](point, ctx);
     // Light from above: tops lighter, bottoms darker.

@@ -32,6 +32,7 @@ test('faces are painted and everything else stays see-through', () => {
           for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) inside[y * layout.width + x] = 1;
         }
       }
+      if (!layout.boxes.length) inside.fill(1); // boat sheets: an even coat all over
       for (let i = 0; i < inside.length; i++) {
         const alpha = skin.rgba[i * 4 + 3];
         if (inside[i]) assert.ok(alpha >= 200, `${name}/${coat}: face pixel ${i} not painted`);
@@ -40,6 +41,20 @@ test('faces are painted and everything else stays see-through', () => {
       assert.deepEqual([...skin.rgba], [...generateSkin({ layout: name, coat, colour: '#7a8a5a', seed: 3 }).rgba]);
     }
   }
+});
+
+test('the named worn, villager and boat layouts have their sizes and coats (U10, U12)', () => {
+  const expect = {
+    armor_layer_1: [64, 32, 'metal'], armor_layer_2: [64, 32, 'metal'], horse_armor_layer: [64, 64, 'metal'],
+    wolf_armor_layer: [64, 32, 'metal'], villager_robe: [64, 64, 'cloth'], boat_layer: [128, 64, 'planks'], chest_boat_layer: [128, 128, 'planks'],
+  };
+  for (const [layout, [width, height, coat]] of Object.entries(expect)) {
+    const skin = generateSkin({ layout, colour: '#9aa0a8' });
+    assert.deepEqual([skin.width, skin.height, skin.recipe.coat], [width, height, coat], layout);
+  }
+  // The villager body and coat sit where MSM's layout puts their fronts.
+  const robe = generateSkin({ layout: 'villager_robe', colour: '#6a4a8a' });
+  assert.ok(robe.rgba[(26 * 64 + 22) * 4 + 3] > 0 && robe.rgba[(44 * 64 + 6) * 4 + 3] > 0);
 });
 
 test('an even coat fills a whole sheet of any size', () => {
