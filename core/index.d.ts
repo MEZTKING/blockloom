@@ -411,3 +411,31 @@ export interface PlantGenerateOptions {
 export function generate(options: PlantGenerateOptions): GeneratedPlant;
 export function generatePlantSprite(options?: Omit<PlantGenerateOptions, 'kind' | 'promptColor' | 'tint'> & { kind?: string }): GeneratedPlant;
 export const PLANT_KINDS: PlantKind[];
+
+/** U11: masks in fixed greys, pot pictures and glider wings. */
+export type MaskTarget = 'banner_pattern' | 'shield_pattern' | 'trim_layer_1' | 'trim_layer_2' | 'pot_pattern' | 'glider_wings';
+export type BannerShape = 'diamond' | 'ring' | 'chevrons' | 'star' | 'cross' | 'saltire' | 'border' | 'stripes' | 'circle' | 'half' | 'checks' | 'wave';
+export type TrimStyle = 'bands' | 'edges' | 'studs';
+export type PotPicture = 'sun' | 'fish' | 'leaf';
+export interface MaskRecipe { target: MaskTarget; shape: BannerShape | TrimStyle | PotPicture | null; greys: string[] | null; seed: number; engineVersion: string; }
+export interface GeneratedMask { width: number; height: number; rgba: Uint8ClampedArray; recipe: MaskRecipe; version: string; }
+export function generateMask(options: {
+  target: MaskTarget;
+  shape?: BannerShape | TrimStyle | PotPicture;
+  /** banner/shield: the one grey (default PATTERN_MASK_GREY). */
+  grey?: string;
+  /** trims: the key's greys, dark to light, at least three (default TRIM_KEY_GREYS). */
+  greys?: string[];
+  /** pot: the clay colour; wings: the wing colour. */
+  colour?: string;
+  color?: string;
+  accent?: string;
+  seed?: number;
+}): GeneratedMask;
+export const MASK_TARGETS: Record<MaskTarget, { width: number; height: number; kind: 'pattern' | 'trim' | 'pot' | 'wings' }>;
+export const BANNER_SHAPES: BannerShape[];
+export const TRIM_STYLES: TrimStyle[];
+export const POT_PICTURES: PotPicture[];
+export const PATTERN_MASK_GREY: string;
+export const TRIM_KEY_GREYS: string[];
+export const MASK_ENGINE_VERSION: string;

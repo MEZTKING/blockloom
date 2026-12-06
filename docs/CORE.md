@@ -1,4 +1,4 @@
-# @blockloom/core v1.11.0
+# @blockloom/core v1.12.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.11.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.12.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.11.0/blockloom-core-1.11.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.12.0/blockloom-core-1.12.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -144,6 +144,22 @@ generate({ kind: 'item', shape: 'crossbow_firework' }); // a slot id names the s
 ```
 
 `ITEM_STATES` lists them: `bow` (`standby`, `pulling_0` to `pulling_2`), `crossbow` (`standby`, `pulling_0` to `pulling_2`, `arrow`, `firework`) and `shield` (`standby`). The frame (bow limbs and grip, crossbow stock and prod, the shield) is painted last, so its pixels are identical in every state; only the string and what it holds move. `itemFrameMask(shape)` returns those pixels. `core/itemstate-golden.json` pins every state in two colours.
+
+## Masks in fixed greys (U11)
+
+```js
+import { generateMask } from '@blockloom/core';
+
+generateMask({ target: 'banner_pattern', shape: 'chevrons' });          // one pale grey on clear
+generateMask({ target: 'trim_layer_1', shape: 'studs', greys: myKey }); // only the key's greys
+generateMask({ target: 'pot_pattern', shape: 'fish', colour: '#b06a48' });
+generateMask({ target: 'glider_wings', colour: '#8a6ab0' });
+```
+
+- `banner_pattern` and `shield_pattern` (64×64) draw a `BANNER_SHAPES` shape (`diamond`, `ring`, `chevrons`, `star`, `cross`, `saltire`, `border`, `stripes`, `circle`, `half`, `checks`, `wave`) in one grey (`grey`, default `PATTERN_MASK_GREY` #e4e4e0, MSM's) on the banner's two cloth faces (20×40 at (1,1) and (22,1)) or the shield plate (12×22 at (1,1)); everything else is clear.
+- `trim_layer_1` and `trim_layer_2` (64×32) draw a `TRIM_STYLES` style (`bands`, `edges`, `studs`) on the worn armour faces of `armor_layer_1` / `armor_layer_2`, using only the greys given in `greys` (dark to light, at least three). Pass your own trim key; the default `TRIM_KEY_GREYS` is eight even greys around #969696.
+- `pot_pattern` (16×16) is a pot face picture (`sun`, `fish`, `leaf`) in clay colours; `glider_wings` (64×32) paints the wing box (u 22, v 0, 10×20×2) in the `cloth` coat.
+- `MASK_ENGINE_VERSION = 1.0.0`; `core/mask-golden.json` pins 26 cases.
 
 ## Plant and fixture sprites (U13)
 
@@ -343,7 +359,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.11.0`
+Tag: `core-v1.12.0`
 
 ## Next generators
 

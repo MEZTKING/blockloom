@@ -45,6 +45,7 @@ test('service worker caches the full app shell', () => {
     'core/itemthemes.js',
     'core/itemart.js',
     'core/skins.js',
+    'core/masks.js',
     'js/anypack.js',
     'js/ai.js',
     'js/finisher.js',

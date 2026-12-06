@@ -1,5 +1,19 @@
 # Changelog
 
+## @blockloom/core 1.12.0 (tag `core-v1.12.0`)
+
+New mask engine **1.0.0**. This release only adds; no golden moved.
+
+### Added
+
+- **`generateMask({ target, shape, grey | greys | colour, seed })` (U11):**
+  - `banner_pattern` and `shield_pattern`: 12 shapes in one grey (default MSM's #e4e4e0), on the cloth or plate faces only.
+  - `trim_layer_1` and `trim_layer_2`: `bands`, `edges` or `studs`, in the given trim-key greys only, on the worn armour faces.
+  - `pot_pattern`: `sun`, `fish` or `leaf`.
+  - `glider_wings`: the wing box in cloth.
+- `MASK_TARGETS`, `BANNER_SHAPES`, `TRIM_STYLES`, `POT_PICTURES`, `PATTERN_MASK_GREY`, `TRIM_KEY_GREYS` and `MASK_ENGINE_VERSION`.
+- **`core/mask-golden.json`** pins 26 cases. Tests check that patterns use one grey inside their faces, and trims use only key greys on armour faces.
+
 ## @blockloom/core 1.11.0 (tag `core-v1.11.0`)
 
 Adds only; no golden moved. The skin engine stays at 1.0.0.

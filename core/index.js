@@ -71,3 +71,14 @@ export {
   generateSkin,
   skinFaces,
 } from './skins.js';
+
+export {
+  BANNER_SHAPES,
+  MASK_ENGINE_VERSION,
+  MASK_TARGETS,
+  PATTERN_MASK_GREY,
+  POT_PICTURES,
+  TRIM_KEY_GREYS,
+  TRIM_STYLES,
+  generateMask,
+} from './masks.js';
