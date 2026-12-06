@@ -1209,7 +1209,12 @@ function renderLeavesCutout(ctx) {
 export const FACE_VARIANTS = [
   'polished', 'pillar_side', 'pillar_top', 'stripped_side', 'stripped_top',
   'door_top', 'door_bottom', 'trapdoor', 'block_front', 'block_front_lit', 'portal', 'portal_frame',
+  'bed_top', 'bed_side', 'bed_foot', 'cake_top', 'cake_side', 'cake_inner', 'cake_bottom',
+  'sign_board', 'sign_post', 'worktable_front', 'barrel_front',
 ];
+
+/* The wood a bed frame or a sign post is made of when the material is not wood itself. */
+const FRAME_WOOD = '#a87b4d';
 
 /* Pixel position on a 16-unit grid, whatever the size, so shapes scale with the face. */
 const grid = (ctx) => [Math.floor((ctx.x * 16) / ctx.size), Math.floor((ctx.y * 16) / ctx.size)];
@@ -1309,6 +1314,93 @@ function renderPortalFrame(ctx) {
   const inset = Math.abs(gx - 7.5) + Math.abs(gy - 7.5) <= 4;
   if (inset) return pick(ctx, ctx.glow, clamp(0.4 + (7.5 - gx + 7.5 - gy) * 0.06), false);
   return renderPolished(ctx);
+}
+
+/* ---------- U14 parity faces: bed, cake, sign and job-site fronts ---------- */
+
+function woodRamp(ctx) {
+  return ctx.material.group === 'Wood' ? ctx.palette : ctx.frameWood;
+}
+
+function renderBed(ctx, part) {
+  const [gx, gy] = grid(ctx);
+  if (part === 'top') {
+    // The head half from above: a pale pillow across the top, the blanket below with a fold.
+    if (gy >= 1 && gy <= 5 && gx >= 2 && gx <= 13) return pick(ctx, ctx.pale, clamp(0.6 + (gy === 1 ? 0.3 : gy === 5 ? -0.3 : 0) + (gx === 2 ? 0.2 : 0)), false);
+    const fold = gy === 7 || gy === 8;
+    return pick(ctx, ctx.palette, tuneClean(ctx, fold ? (gy === 7 ? 0.8 : 0.3) : 0.55 + (gx % 5 === 0 ? -0.08 : 0)), false);
+  }
+  if (part === 'foot') {
+    // The foot half from above: blanket with its edge turned down at the foot.
+    if (gy >= 13) return pick(ctx, ctx.palette, tuneClean(ctx, gy === 13 ? 0.78 : 0.32), false);
+    return pick(ctx, ctx.palette, tuneClean(ctx, 0.55 + (gx % 5 === 0 ? -0.08 : 0) + (gy % 6 === 0 ? 0.06 : 0)), false);
+  }
+  // Side: nine pixels high, blanket over a wooden frame on two legs; the rest see-through.
+  if (gy < 7) { ctx.alpha = 0; return ctx.palette[0]; }
+  if (gy <= 9) return pick(ctx, ctx.palette, tuneClean(ctx, gy === 7 ? 0.78 : 0.5), false);
+  const wood = woodRamp(ctx);
+  if (gy <= 12) return pick(ctx, wood, gy === 10 ? 0.7 : 0.45, false);
+  if (gx <= 2 || gx >= 13) return pick(ctx, wood, gx === 0 || gx === 13 ? 0.6 : 0.35, false);
+  ctx.alpha = 0;
+  return ctx.palette[0];
+}
+
+function renderCake(ctx, part) {
+  const [gx, gy] = grid(ctx);
+  const berry = (x, y) => (x * 7 + y * 5 + ctx.seed) % 11 === 0;
+  if (part === 'top') {
+    // Frosting from above with berries; the rim one shade darker.
+    const rim = gx <= 1 || gy <= 1 || gx >= 14 || gy >= 14;
+    if (!rim && berry(gx, gy)) return pick(ctx, ctx.glow, 0.6, false);
+    return pick(ctx, ctx.pale, rim ? 0.55 : 0.85, false);
+  }
+  if (part === 'bottom') return pick(ctx, ctx.palette, tuneClean(ctx, 0.3 + (hash2(gx, gy, ctx.seed) - 0.5) * 0.1), false);
+  // Side and inner: eight pixels high. Side: a frosting band with drips over the sponge;
+  // inner: the cut face, sponge with a layer of filling.
+  if (gy < 8) { ctx.alpha = 0; return ctx.palette[0]; }
+  if (part === 'side') {
+    const drip = gy === 10 && (gx * 3 + ctx.seed) % 5 === 0;
+    if (gy <= 9 || drip) return pick(ctx, ctx.pale, gy === 8 ? 0.95 : 0.75, false);
+  }
+  if (gy === 12) return pick(ctx, ctx.glow, 0.5, false);
+  return pick(ctx, ctx.palette, tuneClean(ctx, 0.6 + (hash2(gx, gy, ctx.seed + 3) > 0.8 ? 0.15 : 0)), false);
+}
+
+function renderSign(ctx, part) {
+  const [gx, gy] = grid(ctx);
+  const wood = woodRamp(ctx);
+  if (part === 'post') {
+    // A square post two pixels wide down the middle; the rest see-through.
+    if (gx === 7 || gx === 8) return pick(ctx, wood, gx === 7 ? 0.65 : 0.4, false);
+    ctx.alpha = 0;
+    return wood[0];
+  }
+  // A board: a frame round planks laid across, with a lit top edge.
+  if (gy === 0 || gx === 0) return pick(ctx, wood, 0.8, false);
+  if (gy === 15 || gx === 15) return pick(ctx, wood, 0.2, false);
+  return pick(ctx, wood, (gy - 1) % 5 === 4 ? 0.35 : 0.55 + (hash2(Math.floor(gx / 4), gy, ctx.seed) - 0.5) * 0.1, false);
+}
+
+function renderWorktable(ctx) {
+  // A work table's front: a thick top, a body of boards and two dark cubbies with tools.
+  const [gx, gy] = grid(ctx);
+  const wood = woodRamp(ctx);
+  if (gy <= 2) return pick(ctx, wood, gy === 0 ? 0.85 : 0.6, false);
+  if (gy >= 5 && gy <= 10 && ((gx >= 2 && gx <= 6) || (gx >= 9 && gx <= 13))) {
+    if (gy === 5) return pick(ctx, wood, 0.2, false);
+    const tool = (gx === 4 && gy >= 6 && gy <= 9) || (gx === 11 && gy >= 7) || (gx === 10 && gy === 7);
+    return tool ? pick(ctx, ctx.frameWood, 0.75, false) : pick(ctx, wood, 0.05, false);
+  }
+  return pick(ctx, wood, (gx % 4 === 3 ? 0.35 : 0.55), false);
+}
+
+function renderBarrel(ctx) {
+  // A barrel's front: vertical staves bound by two iron hoops.
+  const [gx, gy] = grid(ctx);
+  const wood = woodRamp(ctx);
+  if (gy === 3 || gy === 12) return pick(ctx, ctx.iron, gy === 3 ? 0.7 : 0.55, false);
+  if (gy === 4 || gy === 13) return pick(ctx, ctx.iron, 0.3, false);
+  return pick(ctx, wood, gx % 4 === 3 ? 0.3 : gx % 4 === 0 ? 0.65 : 0.5, false);
 }
 
 /* Main generator */
@@ -1435,6 +1527,10 @@ export function renderTextureBuffer(params = {}) {
     v: 0,
     /* Shaped faces glow in the accent asked for, else orange for a lit front, else the material's. */
     glow: buildPalette(params.overlayAccent || (params.variant === 'block_front_lit' ? '#f0a030' : material.accent || '#b8e264'), { count: 6, spread: 0.46, satBoost: 0.06 }),
+    /* Parity faces: a pale ramp (pillow, frosting), frame wood and iron for hoops. */
+    pale: buildPalette('#ece6da', { count: 5, spread: 0.3 }),
+    frameWood: buildPalette(FRAME_WOOD, { count: 6, spread: 0.4 }),
+    iron: buildPalette('#8a8a90', { count: 5, spread: 0.4 }),
     frame: Number(params.frame) || 0,
     frames: Number(params.frames) || 1,
   };
@@ -1494,6 +1590,17 @@ export function renderTextureBuffer(params = {}) {
         case 'variant:block_front_lit': rgb = renderBlockFront(ctx, true); break;
         case 'variant:portal': rgb = renderPortal(ctx); break;
         case 'variant:portal_frame': rgb = renderPortalFrame(ctx); break;
+        case 'variant:bed_top': rgb = renderBed(ctx, 'top'); break;
+        case 'variant:bed_side': rgb = renderBed(ctx, 'side'); break;
+        case 'variant:bed_foot': rgb = renderBed(ctx, 'foot'); break;
+        case 'variant:cake_top': rgb = renderCake(ctx, 'top'); break;
+        case 'variant:cake_side': rgb = renderCake(ctx, 'side'); break;
+        case 'variant:cake_inner': rgb = renderCake(ctx, 'inner'); break;
+        case 'variant:cake_bottom': rgb = renderCake(ctx, 'bottom'); break;
+        case 'variant:sign_board': rgb = renderSign(ctx, 'board'); break;
+        case 'variant:sign_post': rgb = renderSign(ctx, 'post'); break;
+        case 'variant:worktable_front': rgb = renderWorktable(ctx); break;
+        case 'variant:barrel_front': rgb = renderBarrel(ctx); break;
         case 'ore': {
           rgb = material.host === 'deepslate' ? renderDeepslate(ctx) : renderStone(ctx);
           break;

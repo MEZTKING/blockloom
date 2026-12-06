@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (after 1.15.0)
+
+### Added
+
+- **U14 parity faces:** `bed_top`, `bed_side`, `bed_foot`, `cake_top`, `cake_side`, `cake_inner`, `cake_bottom`, `sign_board`, `sign_post`, `worktable_front` and `barrel_front`, drawn from the material's own ramp. Where the shape doesn't fill the block, the rest is see-through. There are 6 new block goldens; no golden moved.
+
 ## @blockloom/core 1.15.0 (tag `core-v1.15.0`)
 
 New painting engine **1.0.0**. Item art stays at 1.1.0: the game pictures are new shapes and no existing item moved. This release only adds; no golden moved.

@@ -33,7 +33,8 @@ export interface LookOptions {
   /** U14: a portal's animation frames, returned as a vertical strip (height = size * frames). */
   frames?: number;
 }
-export type FaceVariant = 'polished' | 'pillar_side' | 'pillar_top' | 'stripped_side' | 'stripped_top' | 'door_top' | 'door_bottom' | 'trapdoor' | 'block_front' | 'block_front_lit' | 'portal' | 'portal_frame';
+export type FaceVariant = 'polished' | 'pillar_side' | 'pillar_top' | 'stripped_side' | 'stripped_top' | 'door_top' | 'door_bottom' | 'trapdoor' | 'block_front' | 'block_front_lit' | 'portal' | 'portal_frame'
+  | 'bed_top' | 'bed_side' | 'bed_foot' | 'cake_top' | 'cake_side' | 'cake_inner' | 'cake_bottom' | 'sign_board' | 'sign_post' | 'worktable_front' | 'barrel_front';
 
 export interface MaterialRecipe {
   id: string;

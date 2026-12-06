@@ -110,6 +110,15 @@ generate({ recipe: 'obsidian', variant: 'portal', frames: 8, tint: '#8a3ad0' });
 
 `FACE_VARIANTS`: `polished`, `pillar_side`, `pillar_top`, `stripped_side`, `stripped_top`, `door_top`, `door_bottom`, `trapdoor`, `block_front`, `block_front_lit`, `portal`, `portal_frame`. Each draws a structured face from the material's own ramp, so a tint, `tintStrength` and `palette` work as on any face. Door windows and trapdoor holes are see-through; `portal` is partly see-through, and with `frames` (1 to 32) it returns the frames as a vertical strip, the way resource packs animate. `block_front_lit` and `portal_frame` glow in `accent` (orange by default for the lit front). These faces belong to one block each, so they repeat block by block rather than tiling seamlessly.
 
+The parity faces work the same way:
+
+- **Bed:** `bed_top`, `bed_side` and `bed_foot`. The blanket is in the material's colour (`wool_red` for a red bed), with a pale pillow and a wooden frame. The side is nine pixels high on two legs.
+- **Cake:** `cake_top`, `cake_side`, `cake_inner` and `cake_bottom`. Frosting and sponge come from the material, and berries and filling from `accent`. The side and the inner face are half a block high.
+- **Sign:** `sign_board` and `sign_post`, in the material's wood (oak if the material isn't wood). The post is two pixels wide.
+- **Job-site fronts:** `worktable_front` (cubbies with tools) and `barrel_front` (staves and two iron hoops), alongside `block_front` and `block_front_lit`.
+
+Unfilled space is see-through.
+
 All of these are recorded in the resolved `recipe` (`palette`, `depth`, `dither`, `clutter`, `tintStrength` are `null` when not given).
 
 ### Weapons and items

@@ -55,3 +55,13 @@ test('a lit front glows in the accent asked for', () => {
   assert.ok(r > g && g > b && r > 150, `glow ${[r, g, b]}`);
   assert.notDeepEqual(at(plain), at(lit));
 });
+
+test('bed, cake and sign faces keep see-through space where the shape does not fill the block', () => {
+  const clear = (variant, materialId) => alphaCount(generate({ recipe: { materialId }, variant, seed: 3 }), (a) => a === 0);
+  assert.ok(clear('bed_side', 'wool_red') >= 7 * 16, 'the bed stands nine pixels high');
+  assert.ok(clear('cake_side', 'terracotta') >= 8 * 16 && clear('cake_inner', 'terracotta') >= 8 * 16, 'the cake is half a block high');
+  assert.equal(clear('sign_post', 'oak_planks'), 14 * 16, 'the post is two pixels wide');
+  for (const variant of ['bed_top', 'bed_foot', 'cake_top', 'cake_bottom', 'sign_board', 'worktable_front', 'barrel_front']) {
+    assert.equal(clear(variant, 'oak_planks'), 0, variant);
+  }
+});
