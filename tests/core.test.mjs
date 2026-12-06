@@ -249,3 +249,15 @@ test('every material says whether it tiles (U6)', () => {
   for (const material of listMaterials()) assert.ok(['both', 'horizontal'].includes(material.tiles), material.id);
   assert.equal(listMaterials().find((material) => material.id === 'grass_block').tiles, 'horizontal');
 });
+
+test('tintStrength blends a tint back towards the material (U21)', async () => {
+  const { tintError } = await import('./quality.mjs');
+  const frost = [0x8f, 0xd3, 0xff];
+  const at = (tintStrength) => generate({ recipe: { materialId: 'sand' }, tint: '#8fd3ff', seed: 2, ...(tintStrength === undefined ? {} : { tintStrength }) });
+  assert.deepEqual([...at(1).rgba], [...at().rgba], 'strength 1 is the full tint');
+  assert.deepEqual([...at(0).rgba], [...generate({ recipe: { materialId: 'sand' }, seed: 2 }).rgba], 'strength 0 is the material');
+  assert.ok(tintError(at(1), frost) < tintError(at(0.6), frost));
+  assert.ok(tintError(at(0.6), frost) < tintError(at(0.2), frost));
+  assert.equal(at(0.6).recipe.tintStrength, 0.6);
+  assert.equal(at(7).recipe.tintStrength, 1);
+});

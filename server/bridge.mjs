@@ -128,6 +128,7 @@ export function normalizeTextureInput(input = {}) {
     depth: part(input.depth),
     dither: part(input.dither),
     clutter: part(input.clutter),
+    tintStrength: part(input.tintStrength) === null ? null : Math.min(1, part(input.tintStrength)),
     prompt,
     parsed,
     materialId,
@@ -165,6 +166,7 @@ export function renderTextureSet(input = {}) {
       depth: normalized.depth,
       dither: normalized.dither,
       clutter: normalized.clutter,
+      tintStrength: normalized.tintStrength,
       face,
     });
     const png = encodePng(texture.size, texture.size, texture.buffer);

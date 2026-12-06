@@ -91,7 +91,15 @@ A finish sets four multipliers (`FINISH_CONFIG`). `depth`, `dither` and `clutter
 generate({ recipe: 'oak_planks', finish: 'balanced', depth: 1.6, dither: 0, clutter: 2 });
 ```
 
-All of these are recorded in the resolved `recipe` (`palette`, `depth`, `dither`, `clutter` are `null` when not given).
+### A milder tint: `tintStrength` (U21)
+
+`tintStrength` (0 to 1) says how far a tint moves the material's ramp: each step is blended in OKLab from the material's own colour towards the tinted one. 1, the default, is the full tint; 0.5 keeps half of the material's own colouring, so sand stays warm and stone stays cool under a cold tint.
+
+```js
+generate({ recipe: 'sand', tint: '#8fd3ff', tintStrength: 0.5 });
+```
+
+All of these are recorded in the resolved `recipe` (`palette`, `depth`, `dither`, `clutter`, `tintStrength` are `null` when not given).
 
 ### Weapons and items
 

@@ -271,6 +271,14 @@ function holdHue(ramp, H, S, mid, anchor = null) {
   });
 }
 
+/* The colour a fraction t of the way from a to b, in OKLab. */
+function mixOklab(a, b, t) {
+  const A = rgbToOklab(a);
+  const B = rgbToOklab(b);
+  const lin = oklabToLinear([0, 1, 2].map((k) => A[k] + (B[k] - A[k]) * t));
+  return lin.map((v) => clamp(Math.round(srgbOf(clamp(v))), 0, 255));
+}
+
 function hexToHsl(hex) {
   return rgbToHsl(hexToRgb(hex));
 }
@@ -1222,16 +1230,25 @@ export function renderTextureBuffer(params = {}) {
   const ownRamp = Array.isArray(params.palette) && params.palette.length >= 2
     ? params.palette.map((hex) => hexToRgb(hex))
     : null;
-  const palette = ownRamp || buildPalette(material.base, {
+  /* U21: tintStrength (0..1) blends each tinted step back towards the material's own step in
+   * OKLab, so a mild tint keeps what makes the material itself. 1 (the default) is the full tint. */
+  const strength = Number.isFinite(params.tintStrength) ? clamp(params.tintStrength) : 1;
+  const soften = (tinted, own) => (strength >= 1 || !promptColor
+    ? tinted
+    : tinted.map((rgb, i) => mixOklab(own[i] || own[own.length - 1], rgb, strength)));
+  const mainOptions = {
     hue: params.hue || 0,
+    count: size <= 16 ? 8 : size <= 32 ? 10 : 12,
+    spread: 0.4,
+  };
+  const palette = ownRamp || soften(buildPalette(material.base, {
+    ...mainOptions,
     hueTarget,
     satTarget,
     light: lightShift,
     anchor,
     keepChroma: Boolean(promptColor) && !colouredTint,
-    count: size <= 16 ? 8 : size <= 32 ? 10 : 12,
-    spread: 0.4,
-  });
+  }), buildPalette(material.base, mainOptions));
 
   const accent = buildPalette(accentHex, {
     hue: params.accentHue || 0,
@@ -1272,7 +1289,7 @@ export function renderTextureBuffer(params = {}) {
   });
 
   /* Copper: a short metal ramp and a shorter patina ramp; a tint moves both to its hue. */
-  const copperRamps = material.type !== 'copper' ? null : ownRamp ? { metal: ownRamp, patina: ownRamp } : copperPalettes(material, {
+  let copperRamps = material.type !== 'copper' ? null : ownRamp ? { metal: ownRamp, patina: ownRamp } : copperPalettes(material, {
     hue: params.hue || 0,
     hueTarget,
     satTarget,
@@ -1280,6 +1297,10 @@ export function renderTextureBuffer(params = {}) {
     anchor,
     keepChroma: Boolean(promptColor) && !colouredTint,
   });
+  if (copperRamps && !ownRamp && strength < 1 && promptColor) {
+    const own = copperPalettes(material, { hue: params.hue || 0 });
+    copperRamps = { metal: soften(copperRamps.metal, own.metal), patina: soften(copperRamps.patina, own.patina) };
+  }
 
   /* A finish part given on its own (U4) replaces that part of the finish. */
   const part = (name) => (Number.isFinite(params[name]) ? clamp(params[name], 0, 3) : finish[name]);
@@ -1481,6 +1502,10 @@ function resolveRecipe(options = {}) {
   const depth = finishPart(supplied.depth ?? options.depth);
   const dither = finishPart(supplied.dither ?? options.dither);
   const clutter = finishPart(supplied.clutter ?? options.clutter);
+  const rawStrength = supplied.tintStrength ?? options.tintStrength;
+  const tintStrength = rawStrength === undefined || rawStrength === null || rawStrength === '' || !Number.isFinite(Number(rawStrength))
+    ? null
+    : clamp(Number(rawStrength));
   const tint = normalizeHex(supplied.tint ?? options.tint);
   let promptColor = supplied.promptColor && typeof supplied.promptColor === 'object'
     ? normalizePromptColor(supplied.promptColor)
@@ -1524,6 +1549,7 @@ function resolveRecipe(options = {}) {
     depth,
     dither,
     clutter,
+    tintStrength,
   };
 }
 
@@ -1582,6 +1608,7 @@ export function generate(options = {}) {
     depth: recipe.depth,
     dither: recipe.dither,
     clutter: recipe.clutter,
+    tintStrength: recipe.tintStrength,
   });
   return {
     width: texture.size,
@@ -1644,6 +1671,7 @@ export function generateSet(options = {}) {
       depth: recipe.depth,
       dither: recipe.dither,
       clutter: recipe.clutter,
+      tintStrength: recipe.tintStrength,
     });
     faces[face] = {
       width: texture.size,

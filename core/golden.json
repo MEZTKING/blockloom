@@ -28,6 +28,7 @@
     { "prompt": "deepslate diamond ore", "face": "side", "size": 16, "hash": "99d21c085aef94a62eac9bb475ce715f99452c474b605b97f11c4ab9c6a2ae12" },
     { "prompt": "cobblestone", "face": "side", "size": 16, "palette": ["#1b2a3a", "#2f5d62", "#5e8b7e", "#a7c4bc", "#dfeeea"], "hash": "06f60b6d7eddff3fa482beacd0f70bb2868c70fcda7bb0920d04bff4e11dc55f" },
     { "prompt": "oak planks", "face": "side", "size": 16, "depth": 1.6, "dither": 0, "clutter": 2, "hash": "3ac3247ae078a931a6f964dc707e93aa5627d51fdc8b240dd18da3c3c0c8c28e" },
-    { "prompt": "oak log", "face": "side", "size": 16, "tint": "#8fd3ff", "hash": "cdb57ebd8e490e8919de5ef3df940e1ddfe775115689357cfd7911c73bfa95c8" }
+    { "prompt": "oak log", "face": "side", "size": 16, "tint": "#8fd3ff", "hash": "cdb57ebd8e490e8919de5ef3df940e1ddfe775115689357cfd7911c73bfa95c8" },
+    { "prompt": "sand", "face": "side", "size": 16, "tint": "#8fd3ff", "tintStrength": 0.5, "hash": "cb7ab6e1444052aafcb2cd4304205315e8a4cb3de7303d25b05f3bb0338bafec" }
   ]
 }

@@ -26,6 +26,8 @@ export interface LookOptions {
   depth?: number;
   dither?: number;
   clutter?: number;
+  /** U21: 0..1, how far a tint moves the material's own ramp (1, the default, is all the way). */
+  tintStrength?: number;
 }
 
 export interface MaterialRecipe {
@@ -64,6 +66,7 @@ export interface ResolvedRecipe {
   depth: number | null;
   dither: number | null;
   clutter: number | null;
+  tintStrength: number | null;
   engineVersion: string;
 }
 

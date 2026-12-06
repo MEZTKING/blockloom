@@ -15,7 +15,7 @@ const write = process.argv.includes('--write');
 
 export function goldenOptions(item, seed) {
   const options = { prompt: item.prompt, seed, size: item.size, face: item.face, finish: item.finish || 'balanced' };
-  for (const key of ['tint', 'palette', 'depth', 'dither', 'clutter', 'recipe']) {
+  for (const key of ['tint', 'palette', 'depth', 'dither', 'clutter', 'tintStrength', 'recipe']) {
     if (item[key] !== undefined) options[key] = item[key];
   }
   return options;

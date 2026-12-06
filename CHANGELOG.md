@@ -2,12 +2,13 @@
 
 ## @blockloom/core 1.7.0 (tag `core-v1.7.0`)
 
-Item art **1.1.0** (was 1.0.0). The block engine stays at 2.0.0: no block golden moved.
+Item art **1.1.0** (was 1.0.0). The block engine stays at 2.0.0: no block golden moved, and one was added.
 
 ### Added
 
 - **`generate({ kind: 'item', shape, tint | promptColor | colour | palette, secondColor, seed, size })` (U7).** It draws the 34 shapes MSM names, listed in `ITEM_SHAPES`. 25 are new: `spear`, `mace`, `knife`, `boomerang`, `disc`, `spawn_egg`, `ball`, `flask`, `totem`, `smithing_template`, `pattern_sheet`, `pottery_sherd`, `pie`, `seeds`, `produce`, `boat`, `flag`, `timer`, `glider`, `helmet`, `chestplate`, `leggings`, `boots`, `horse_armor` and `wolf_armor`. Every shape is drawn clean-room in code.
 - **`secondColor`** colours a shape's second part. Without one, a shape uses its own second colour or a darker shade of the first.
+- **`tintStrength` (U21):** from 0 to 1, how far a tint moves a material's ramp. Each step is blended in OKLab from the material's own colour towards the tinted one, so a milder tint keeps sand warm and stone cool. Left out, it is 1 and output does not move. The bridge passes it through. New block golden: sand side with a Frost tint at strength 0.5.
 - **`core/itemshape-golden.json`** pins every shape in two colours (68 cases). `tests/itemshape.test.mjs` checks the transparent border and the closed outline for every shape, in five colours and four seeds.
 
 ### Changed (output moved)
