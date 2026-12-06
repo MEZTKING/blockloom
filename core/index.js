@@ -9,6 +9,7 @@ export {
   listModifiers,
   modifierLabel,
   parsePrompt,
+  promptColorFromTint,
   renderTextureBuffer,
   textureTitle,
 } from './engine.js';

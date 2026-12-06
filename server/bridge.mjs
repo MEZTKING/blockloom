@@ -17,6 +17,7 @@ import {
   generateThemeSheet,
   getMaterial,
   parsePrompt,
+  promptColorFromTint,
   renderTextureBuffer,
   textureTitle,
 } from '../core/index.js';
@@ -49,25 +50,6 @@ function normalizeHex(value) {
   if (!value) return null;
   const hex = String(value).trim();
   return /^#[0-9a-f]{6}$/i.test(hex) ? hex.toLowerCase() : null;
-}
-
-function hexToHsl(hex) {
-  const value = String(hex).replace('#', '');
-  if (!/^[0-9a-f]{6}$/i.test(value)) return null;
-  const [r, g, b] = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) / 255);
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-  let h = 0;
-  if (d !== 0) {
-    if (max === r) h = 60 * (((g - b) / d) % 6);
-    else if (max === g) h = 60 * ((b - r) / d + 2);
-    else h = 60 * ((r - g) / d + 4);
-  }
-  if (h < 0) h += 360;
-  return { hue: h, sat: Math.min(1, Math.max(0, s)), light: l - 0.5 };
 }
 
 function cleanPrompt(value) {
@@ -116,7 +98,7 @@ export function normalizeTextureInput(input = {}) {
 
   let accent = normalizeHex(input.accent);
   let promptColor = null;
-  if (input.tint) promptColor = hexToHsl(normalizeHex(input.tint));
+  if (input.tint) promptColor = promptColorFromTint(input.tint, materialId);
   if (parsed.color) {
     if (parsed.colorAsAccent) accent ||= parsed.color.hex;
     else if (!promptColor) {
@@ -134,7 +116,18 @@ export function normalizeTextureInput(input = {}) {
   }
 
   const face = ['side', 'top', 'bottom'].includes(input.face) ? input.face : 'all';
+  const palette = Array.isArray(input.palette) && input.palette.length >= 2 && input.palette.length <= 8
+    && input.palette.every((hex) => normalizeHex(hex))
+    ? input.palette.map((hex) => normalizeHex(hex))
+    : null;
+  const part = (value) => (value === undefined || value === null || value === '' || !Number.isFinite(Number(value))
+    ? null
+    : Math.max(0, Math.min(3, Number(value))));
   return {
+    ownPalette: palette,
+    depth: part(input.depth),
+    dither: part(input.dither),
+    clutter: part(input.clutter),
     prompt,
     parsed,
     materialId,
@@ -168,6 +161,10 @@ export function renderTextureSet(input = {}) {
       modifiers: normalized.modifiers,
       promptColor: normalized.promptColor,
       overlayAccent: normalized.accent,
+      palette: normalized.ownPalette,
+      depth: normalized.depth,
+      dither: normalized.dither,
+      clutter: normalized.clutter,
       face,
     });
     const png = encodePng(texture.size, texture.size, texture.buffer);

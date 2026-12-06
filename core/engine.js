@@ -1194,7 +1194,10 @@ export function renderTextureBuffer(params = {}) {
     anchor = Math.atan2(ab, aa);
   }
 
-  const palette = buildPalette(material.base, {
+  const ownRamp = Array.isArray(params.palette) && params.palette.length >= 2
+    ? params.palette.map((hex) => hexToRgb(hex))
+    : null;
+  const palette = ownRamp || buildPalette(material.base, {
     hue: params.hue || 0,
     hueTarget,
     satTarget,
@@ -1244,14 +1247,17 @@ export function renderTextureBuffer(params = {}) {
   });
 
   /* Copper: a short metal ramp and a shorter patina ramp; a tint moves both to its hue. */
-  const copperRamps = material.type === 'copper' ? copperPalettes(material, {
+  const copperRamps = material.type !== 'copper' ? null : ownRamp ? { metal: ownRamp, patina: ownRamp } : copperPalettes(material, {
     hue: params.hue || 0,
     hueTarget,
     satTarget,
     light: lightShift,
     anchor,
     keepChroma: Boolean(promptColor) && !colouredTint,
-  }) : null;
+  });
+
+  /* A finish part given on its own (U4) replaces that part of the finish. */
+  const part = (name) => (Number.isFinite(params[name]) ? clamp(params[name], 0, 3) : finish[name]);
 
   const ctx = {
     size,
@@ -1264,10 +1270,10 @@ export function renderTextureBuffer(params = {}) {
     accent,
     greenPalette,
     dirtPalette,
-    depth: (0.55 + (params.contrast ?? 55) / 100 * 1.05) * finish.depth,
+    depth: (0.55 + (params.contrast ?? 55) / 100 * 1.05) * part('depth'),
     grain: ((params.grain ?? 55) / 100) * finish.grain,
-    dither: finish.dither,
-    clutter: finish.clutter,
+    dither: part('dither'),
+    clutter: part('clutter'),
     x: 0,
     y: 0,
     u: 0,
@@ -1446,6 +1452,10 @@ function resolveRecipe(options = {}) {
   const contrast = clampInt(supplied.contrast ?? options.contrast, 0, 100, 55);
   const hue = clampInt(supplied.hue ?? options.hue, -180, 180, 0);
 
+  const palette = normalizePalette(supplied.palette ?? options.palette);
+  const depth = finishPart(supplied.depth ?? options.depth);
+  const dither = finishPart(supplied.dither ?? options.dither);
+  const clutter = finishPart(supplied.clutter ?? options.clutter);
   const tint = normalizeHex(supplied.tint ?? options.tint);
   let promptColor = supplied.promptColor && typeof supplied.promptColor === 'object'
     ? normalizePromptColor(supplied.promptColor)
@@ -1485,7 +1495,32 @@ function resolveRecipe(options = {}) {
     grain,
     contrast,
     hue,
+    palette,
+    depth,
+    dither,
+    clutter,
   };
+}
+
+/* A person's own ramp (U2): two to eight #rrggbb colours, darkest first. Anything else is null. */
+function normalizePalette(value) {
+  if (!Array.isArray(value)) return null;
+  const colours = value.map(normalizeHex);
+  if (colours.length < 2 || colours.length > 8 || colours.some((hex) => !hex)) return null;
+  return colours;
+}
+
+/* A finish part (U4): a multiplier from 0 to 3 that replaces the finish's own, or null. */
+function finishPart(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? clamp(number, 0, 3) : null;
+}
+
+/** The promptColor a tint resolves to for a material: what generate({ tint }) uses. */
+export function promptColorFromTint(hex, materialId) {
+  const tint = normalizeHex(hex);
+  return tint ? tintToPromptColor(tint, getMaterial(materialId)) : null;
 }
 
 /**
@@ -1517,6 +1552,10 @@ export function generate(options = {}) {
     promptColor: recipe.promptColor,
     overlayAccent: recipe.accent,
     theme: recipe.theme,
+    palette: recipe.palette,
+    depth: recipe.depth,
+    dither: recipe.dither,
+    clutter: recipe.clutter,
   });
   return {
     width: texture.size,
@@ -1544,6 +1583,10 @@ export function generateSet(options = {}) {
       promptColor: recipe.promptColor,
       overlayAccent: recipe.accent,
       theme: recipe.theme,
+      palette: recipe.palette,
+      depth: recipe.depth,
+      dither: recipe.dither,
+      clutter: recipe.clutter,
     });
     faces[face] = {
       width: texture.size,

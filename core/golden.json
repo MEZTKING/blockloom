@@ -25,6 +25,8 @@
     { "prompt": "prismarine", "face": "side", "size": 16, "hash": "9a95ea16b2dd4df0cbb98069a12e9525ead6a4b57862bdfa9ee1cf77ceecaff2" },
     { "prompt": "stone", "face": "side", "size": 16, "tint": "#4b8fe8", "hash": "1f67a42d2819b405d07051eb61d7a6d97978bc3c076b3fd33e1ef2bb41c77152" },
     { "prompt": "oak planks", "face": "top", "size": 16, "tint": "#c41c34", "hash": "003d3816ae10260cf91672732be7b7957d1b79c91eb72a5260eedf8fb6f233f1" },
-    { "prompt": "deepslate diamond ore", "face": "side", "size": 16, "hash": "1d0658108651de8bafa9a4c50a91fa659525cc8e2cc4fb661d1c8240194d0311" }
+    { "prompt": "deepslate diamond ore", "face": "side", "size": 16, "hash": "1d0658108651de8bafa9a4c50a91fa659525cc8e2cc4fb661d1c8240194d0311" },
+    { "prompt": "cobblestone", "face": "side", "size": 16, "palette": ["#1b2a3a", "#2f5d62", "#5e8b7e", "#a7c4bc", "#dfeeea"], "hash": "06f60b6d7eddff3fa482beacd0f70bb2868c70fcda7bb0920d04bff4e11dc55f" },
+    { "prompt": "oak planks", "face": "side", "size": 16, "depth": 1.6, "dither": 0, "clutter": 2, "hash": "3ac3247ae078a931a6f964dc707e93aa5627d51fdc8b240dd18da3c3c0c8c28e" }
   ]
 }

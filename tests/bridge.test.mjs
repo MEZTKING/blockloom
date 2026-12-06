@@ -81,3 +81,15 @@ test('capabilities list the recipe vocabulary', () => {
   assert.equal(caps.itemThemes.families[0].motifs, 16);
   assert.equal(caps.themes.families[0].motifs, 16);
 });
+
+test('the bridge tints like the core and passes palette and finish parts through', async () => {
+  const { generate } = await import('../core/index.js');
+  const { renderTextureSet: render } = await import('../server/bridge.mjs');
+  const tinted = render({ materialId: 'stone', tint: '#4b8fe8', seed: 5, size: 16 });
+  assert.equal(tinted.promptColor.tint, '#4b8fe8');
+  assert.ok(Math.abs(tinted.promptColor.light - generate({ recipe: { materialId: 'stone' }, tint: '#4b8fe8' }).recipe.promptColor.light) < 1e-9);
+  const palette = ['#101010', '#505050', '#a0a0a0', '#f0f0f0'];
+  const a = render({ materialId: 'stone', palette, depth: 2, seed: 5, size: 16 });
+  const b = render({ materialId: 'stone', seed: 5, size: 16 });
+  assert.notEqual(a.faces.side.dataUrl, b.faces.side.dataUrl);
+});

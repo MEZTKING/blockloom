@@ -179,3 +179,37 @@ test('deepslate ores exist for every ore and their veins stand out in any tint (
     }
   }
 });
+
+test('a palette option becomes the ramp the renderers draw with (U2)', () => {
+  const palette = ['#1b2a3a', '#2f5d62', '#5e8b7e', '#a7c4bc', '#dfeeea'];
+  const allowed = new Set(palette);
+  for (const materialId of ['stone', 'dirt', 'sand', 'oak_log', 'copper_block', 'leaves_cutout']) {
+    const texture = generate({ recipe: { materialId }, palette, seed: 3 });
+    assert.deepEqual(texture.recipe.palette, palette);
+    const used = new Set();
+    for (let i = 0; i < texture.rgba.length; i += 4) {
+      if (texture.rgba[i + 3] === 0) continue;
+      used.add(`#${[0, 1, 2].map((k) => texture.rgba[i + k].toString(16).padStart(2, '0')).join('')}`);
+    }
+    for (const hex of used) assert.ok(allowed.has(hex), `${materialId} drew ${hex} outside the palette`);
+    assert.ok(used.size >= 3, `${materialId} used ${used.size} of the palette`);
+  }
+  // Too short, too long or malformed palettes are ignored.
+  for (const bad of [['#000000'], Array(9).fill('#123456'), ['#123456', 'red']]) {
+    assert.equal(generate({ recipe: { materialId: 'stone' }, palette: bad }).recipe.palette, null);
+  }
+});
+
+test('depth, dither and clutter override the finish one by one (U4)', () => {
+  const base = { recipe: { materialId: 'stone' }, seed: 8, finish: 'balanced' };
+  const plain = generate(base).rgba;
+  // The balanced finish's own values change nothing.
+  assert.deepEqual([...generate({ ...base, depth: 1, dither: 1, clutter: 1 }).rgba], [...plain]);
+  for (const part of ['depth', 'dither', 'clutter']) {
+    const moved = generate({ ...base, [part]: 2.2 });
+    assert.equal(moved.recipe[part], 2.2);
+    assert.notDeepEqual([...moved.rgba], [...plain], part);
+  }
+  assert.equal(generate({ ...base, depth: 9 }).recipe.depth, 3);
+  assert.equal(generate(base).recipe.depth, null);
+});
