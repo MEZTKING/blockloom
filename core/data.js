@@ -27,6 +27,19 @@ const BASE_MATERIALS = [
   { id: 'copper_ore', name: 'Copper Ore', group: 'Ores', base: '#837c70', accent: '#d08758', type: 'ore', ore: 'copper', keywords: ['copper ore', 'copper', 'verdigris'] },
   { id: 'lapis_ore', name: 'Lapis Ore', group: 'Ores', base: '#7d7d78', accent: '#3f6fd2', type: 'ore', ore: 'lapis', keywords: ['lapis ore', 'lapis', 'azure ore'] },
 ];
+
+/* U3: each ore set in deepslate, drawn on the deepslate renderer with the same vein shapes. */
+const DEEPSLATE_ORES = BASE_MATERIALS.filter((material) => material.type === 'ore').map((ore) => ({
+  id: `deepslate_${ore.id}`,
+  name: `Deepslate ${ore.name}`,
+  group: 'Ores',
+  base: '#4d4e55',
+  accent: ore.accent,
+  type: 'ore',
+  ore: ore.ore,
+  host: 'deepslate',
+  keywords: [`deepslate ${ore.id.replace('_ore', '')} ore`, `deepslate ${ore.id.replace('_ore', '')}`],
+}));
 const DYE_COLORS = [
   { id: 'white', name: 'White', hex: '#e9ecec' },
   { id: 'orange', name: 'Orange', hex: '#f07613' },
@@ -93,7 +106,7 @@ const FAMILY_MATERIALS = [
   { id: 'leaves_cutout', name: 'Cutout Leaves', group: 'Wood', base: '#4f833d', type: 'leaves_cutout', keywords: ['cutout leaves', 'transparent leaves', 'leaves cutout', 'leaf cutout'] },
 ];
 
-export const MATERIALS = [...BASE_MATERIALS, ...FAMILY_MATERIALS, ...colorVariants];
+export const MATERIALS = [...BASE_MATERIALS, ...DEEPSLATE_ORES, ...FAMILY_MATERIALS, ...colorVariants];
 const MATERIAL_BY_ID = new Map(MATERIALS.map((material) => [material.id, material]));
 export const getMaterial = (id) => MATERIAL_BY_ID.get(id) || MATERIALS[1];
 

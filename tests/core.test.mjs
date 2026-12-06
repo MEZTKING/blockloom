@@ -52,7 +52,7 @@ test('explicit recipes and prompt recipes resolve the same way', () => {
 });
 
 test('new families are present and parseable', () => {
-  assert.equal(MATERIALS.length, 90);
+  assert.equal(MATERIALS.length, 96);
   assert.ok(MATERIAL_GROUPS.includes('Glass'));
   assert.ok(MATERIAL_GROUPS.includes('Wool'));
   assert.ok(MATERIAL_GROUPS.includes('Concrete'));
@@ -155,5 +155,27 @@ test('a tinted grass side colours the grass like the top and leaves the dirt alo
     assert.ok(turn(fringe.hue, asked) < 15, `${tint}: grass fringe hue ${fringe.hue} vs ${asked}`);
     assert.ok(turn(fringe.hue, top.hue) < 12, `${tint}: fringe ${fringe.hue} vs top ${top.hue}`);
     assert.ok(turn(soil.hue, plainSoil.hue) < 4, `${tint}: soil hue moved ${soil.hue} vs ${plainSoil.hue}`);
+  }
+});
+
+test('deepslate ores exist for every ore and their veins stand out in any tint (U3)', async () => {
+  const { toLab } = await import('./quality.mjs');
+  const ores = listMaterials().filter((material) => material.type === 'ore' && !material.host);
+  for (const ore of ores) {
+    const deep = listMaterials().find((material) => material.id === `deepslate_${ore.id}`);
+    assert.ok(deep, `deepslate_${ore.id}`);
+    assert.equal(deep.ore, ore.ore);
+    assert.equal(parsePrompt(`deepslate ${ore.ore} ore`).materialId, deep.id);
+    for (const tint of [undefined, '#8fd3ff', '#c41c34']) {
+      const plain = toLab(generate({ recipe: { materialId: 'deepslate' }, seed: 9, ...(tint ? { tint } : {}) }));
+      const image = toLab(generate({ recipe: { materialId: deep.id }, seed: 9, ...(tint ? { tint } : {}) }));
+      // The pixels the ore changed: the strongest of them must differ clearly from the rock.
+      let strongest = 0;
+      for (let i = 0; i < 256; i++) {
+        const d = Math.hypot(...[0, 1, 2].map((k) => image.lab[i * 3 + k] - plain.lab[i * 3 + k]));
+        strongest = Math.max(strongest, d);
+      }
+      assert.ok(strongest > 0.25, `${deep.id} ${tint}: vein contrast ${strongest.toFixed(3)}`);
+    }
   }
 });

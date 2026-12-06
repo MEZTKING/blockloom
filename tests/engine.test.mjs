@@ -22,7 +22,7 @@ const base = {
 /* Seams are checked structurally for every material, face and finish in tiling.test.mjs (U6). */
 
 test('the recipe library is complete', () => {
-  assert.equal(MATERIALS.length, 90);
+  assert.equal(MATERIALS.length, 96);
   assert.equal(new Set(MATERIALS.map((material) => material.id)).size, MATERIALS.length);
   assert.equal(FINISHES.length, 3);
   assert.ok(MODIFIERS.length >= 10);

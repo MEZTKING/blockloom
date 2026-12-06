@@ -49,6 +49,12 @@ const TARGETS = {
   emerald_ore: { label: 'Emerald Ore', files: [{ path: 'emerald_ore', face: 'side' }] },
   copper_ore: { label: 'Copper Ore', files: [{ path: 'copper_ore', face: 'side' }] },
   lapis_ore: { label: 'Lapis Ore', files: [{ path: 'lapis_ore', face: 'side' }] },
+  deepslate_gold_ore: { label: 'Deepslate Gold Ore', files: [{ path: 'deepslate_gold_ore', face: 'side' }] },
+  deepslate_diamond_ore: { label: 'Deepslate Diamond Ore', files: [{ path: 'deepslate_diamond_ore', face: 'side' }] },
+  deepslate_redstone_ore: { label: 'Deepslate Redstone Ore', files: [{ path: 'deepslate_redstone_ore', face: 'side' }] },
+  deepslate_emerald_ore: { label: 'Deepslate Emerald Ore', files: [{ path: 'deepslate_emerald_ore', face: 'side' }] },
+  deepslate_copper_ore: { label: 'Deepslate Copper Ore', files: [{ path: 'deepslate_copper_ore', face: 'side' }] },
+  deepslate_lapis_ore: { label: 'Deepslate Lapis Ore', files: [{ path: 'deepslate_lapis_ore', face: 'side' }] },
 };
 
 TARGETS.marble = { label: 'Marble (modded)', group: 'Stone', files: [{ path: 'marble', face: 'side' }] };

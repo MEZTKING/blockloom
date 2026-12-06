@@ -802,6 +802,15 @@ const ORE_STYLE = {
   lapis: { count: 5, radius: 0.08, shape: 'cluster', rim: true },
 };
 
+/* Whether offset (ax, ay) lies in a vein of radius r, grown by `grow` pixels for its rim. */
+function oreInside(style, ax, ay, r, grow = 0) {
+  const R = r + grow;
+  if (style.shape === 'diamond') return ax + ay <= R + 0.4;
+  if (style.shape === 'shard') return ax + ay * 0.6 <= R + 0.6;
+  if (style.shape === 'speck') return ax <= 1 + grow && ay <= 1 + grow && ax + ay <= 1 + grow;
+  return ax * ax + ay * ay <= R * R + 0.4;
+}
+
 function paintOre(buf, ctx, accent) {
   const size = ctx.size;
   const style = ORE_STYLE[ctx.material.ore] || ORE_STYLE.gold;
@@ -813,18 +822,26 @@ function paintOre(buf, ctx, accent) {
     const r = Math.max(1, Math.round(size * style.radius * (0.7 + random() * 0.6)));
     blobs.push({ cx, cy, r, seed: Math.floor(random() * 1e6) });
   }
+  /* Each vein sits in a one-pixel rim of the host's darkest shade, so it stays visible however
+   * light or cold the rock is tinted. The rim goes down first and the veins over it. */
+  const rim = mixRgb(ctx.palette[0], [22, 20, 26], 0.45);
+  for (const { cx, cy, r } of blobs) {
+    for (let oy = -r - 1; oy <= r + 1; oy++) {
+      for (let ox = -r - 1; ox <= r + 1; ox++) {
+        if (!oreInside(style, Math.abs(ox), Math.abs(oy), r, 1)) continue;
+        if (oreInside(style, Math.abs(ox), Math.abs(oy), r)) continue;
+        if (hash2(ox, oy, ctx.seed + 812) < 0.35) continue;
+        put(buf, size, mod(cx + ox, size), mod(cy + oy, size), rim);
+      }
+    }
+  }
   for (const blob of blobs) {
     const { cx, cy, r } = blob;
     for (let oy = -r; oy <= r; oy++) {
       for (let ox = -r; ox <= r; ox++) {
         const ax = Math.abs(ox);
         const ay = Math.abs(oy);
-        let inside = false;
-        if (style.shape === 'diamond') inside = ax + ay <= r + 0.4;
-        else if (style.shape === 'shard') inside = ax + ay * 0.6 <= r + 0.6;
-        else if (style.shape === 'speck') inside = ax <= 1 && ay <= 1 && ax + ay <= 1;
-        else inside = ax * ax + ay * ay <= r * r + 0.4;
-        if (!inside) continue;
+        if (!oreInside(style, ax, ay, r)) continue;
         const x = mod(cx + ox, size);
         const y = mod(cy + oy, size);
         const edge = ax + ay >= r - 0.4 || Math.abs(ax - ay) >= r - 0.4;
@@ -912,12 +929,16 @@ function fleckOverlay(buf, ctx, accent) {
   const size = ctx.size;
   const random = mulberry32(ctx.seed + 909);
   const count = Math.max(5, Math.round(size * 0.68));
+  /* A fleck takes the accent step that stands out from the rock under it (dark steps on light
+   * or cold-tinted rock, light steps on dark rock), so flecks stay visible in any tint. */
+  const lum = (rgb) => rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11;
   for (let i = 0; i < count; i++) {
     const x = Math.floor(random() * size);
     const y = Math.floor(random() * size);
-    const color = accent[3 + Math.floor(random() * 3)];
+    const step = Math.floor(random() * 3);
     const base = getPx(buf, size, x, y);
-    put(buf, size, x, y, mixRgb(base, color, 0.72));
+    const color = lum(base) > lum(accent[3]) - 10 ? accent[step] : accent[3 + step];
+    put(buf, size, x, y, mixRgb(base, color, 0.86));
     if (random() > 0.58) {
       const x2 = mod(x + (random() > 0.5 ? 1 : -1), size);
       const base2 = getPx(buf, size, x2, y);
@@ -1296,7 +1317,7 @@ export function renderTextureBuffer(params = {}) {
         case 'copper': rgb = renderCopper(ctx); break;
         case 'leaves_cutout': rgb = renderLeavesCutout(ctx); break;
         case 'ore': {
-          rgb = renderStone(ctx);
+          rgb = material.host === 'deepslate' ? renderDeepslate(ctx) : renderStone(ctx);
           break;
         }
         default: rgb = renderStone(ctx);
