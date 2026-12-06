@@ -2,6 +2,19 @@
 
 ## Unreleased (after 1.15.0)
 
+Item art goes to **1.2.0**.
+
+### Changed (output moved)
+
+These follow MSM's look at every shape at 8×:
+
+- `boat`: a hull seen from the side, with the bow and stern rising at the ends, a lit gunwale, planked sides and a paddle laid across.
+- `mace`: a studded head, with a wrapped grip and a pommel.
+- `horse_armor`: barding with a scalloped hem, a neck plate, a row of rivets and a leather strap (second colour, brown by default).
+- `wolf_armor`: a coat of overlapping plates with rivets, and two straps with buckles.
+- `crop` stage 0: three short sprouts with a pair of leaves each.
+- Moved: `core/itemshape-golden.json` cases for mace, boat, horse_armor and wolf_armor (8), and `core/plant-golden.json` cases for crop stage 0 (2).
+
 ### Added
 
 - **U14 parity faces:** `bed_top`, `bed_side`, `bed_foot`, `cake_top`, `cake_side`, `cake_inner`, `cake_bottom`, `sign_board`, `sign_post`, `worktable_front` and `barrel_front`, drawn from the material's own ramp. Where the shape doesn't fill the block, the rest is see-through. There are 6 new block goldens; no golden moved.

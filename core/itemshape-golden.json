@@ -1,5 +1,5 @@
 {
-  "engineVersion": "1.1.0",
+  "engineVersion": "1.2.0",
   "seed": 20261124,
   "hash": "sha256",
   "cases": [
@@ -15,8 +15,8 @@
     { "shape": "hoe", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "75b3462b6ed7b974798a7a18294ecc2de93c6f1226cefd6bbd5687f724da07f7" },
     { "shape": "spear", "tint": "#c41c34", "hash": "3442c802eebea9e70656163e33dff9e88db46d99a96ca9d4345eca4b57e6d4e0" },
     { "shape": "spear", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "12b9117618ce65c45adaea4b9cc065ce9b156a572adf2d0f3f7ad3c4ed5677c3" },
-    { "shape": "mace", "tint": "#c41c34", "hash": "b006a18be43212624331b36c6fcd1b287a6291eab66c8dbdac50409aaca9c308" },
-    { "shape": "mace", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "6b7ed6c662707d70acb391a0c905bcfaf34f00b9599fc4efa234eb686eb42093" },
+    { "shape": "mace", "tint": "#c41c34", "hash": "dd81b61ce0844bfea07b69bbb7162c5991bea11d6a177814bb6c0682a8c43823" },
+    { "shape": "mace", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "2bca8e6c540010aa06419d2e2cba33b4fb31a5179ff4aaf606e8bf40429c89f9" },
     { "shape": "knife", "tint": "#c41c34", "hash": "ffde3efb53acddaf42678b533e935e0aec29a9d431c24c4d29a28d791c0e5423" },
     { "shape": "knife", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "238370a710ca93674b5a6779d537f4ca17c3996a43d2a6da5401afae44905cd9" },
     { "shape": "boomerang", "tint": "#c41c34", "hash": "bacf10f75bbddc46c8bf2854ec0c131e913e5c292ae0bd49812f88dc117b1762" },
@@ -51,8 +51,8 @@
     { "shape": "seeds", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "38d8851a952ee809338c5748cd74d025615383c8bff51c6869e85676e3455160" },
     { "shape": "produce", "tint": "#c41c34", "hash": "1f1c7e92c104fde2468ebb8febf0e835b4bd742d08ccde030a63c53b6e05955e" },
     { "shape": "produce", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "e52dadedb42673475b13e0fba56d11ed9b8b538dcf76dd1d79db26ecf205309c" },
-    { "shape": "boat", "tint": "#c41c34", "hash": "7abc173b760b4c87a8a39f48853481c04f29cd1fcb3e9728b3c780dbe2f33046" },
-    { "shape": "boat", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "db4cbe59de5f65efe9f5b13c0b5312882782317be340f0b0b1f11257e7c2f994" },
+    { "shape": "boat", "tint": "#c41c34", "hash": "7df5f90271b1b47a48a2a9180384b0741f6d7b8a42c9d8a1f92a97850100e54d" },
+    { "shape": "boat", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "b9d1053f406308db6c7d0685302bcd8d39639c2732807f2bedc80b03c7946424" },
     { "shape": "flag", "tint": "#c41c34", "hash": "412061d36b25cfaa9d5b6d0bacc6eebe261ab2bd6a8acd53686d953d3946396a" },
     { "shape": "flag", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "c1a2dc29fec9fe23de609ae8aab268d8fa6fdc3810b5f6015ad7b4771715a4c8" },
     { "shape": "timer", "tint": "#c41c34", "hash": "42b6be4707333c5fb1da8140fb24859b166be5098e1e25233c275a55cbda0eab" },
@@ -67,9 +67,9 @@
     { "shape": "leggings", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "ec9319ddb672e0923d7e641c5257dc4dc8b4674eba0ce202f87192c26a6924aa" },
     { "shape": "boots", "tint": "#c41c34", "hash": "7745c7abb4f7aea1b0e97cfa7ea67885ccdc44d0e7f75d5b1c353edbec6f77de" },
     { "shape": "boots", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "d4ca91abc534a14b46fbb2c53e3033b58d8ca955dfd754c7466a33b7526ecdfb" },
-    { "shape": "horse_armor", "tint": "#c41c34", "hash": "bb08ea59b1b7cf58daa5376f529512e344eac0c1db3b16ef29b07dd9c05e1e0c" },
-    { "shape": "horse_armor", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "5fd39164fb5a446f0f3a8eaa17314bf85ce671670c67a826ef3e5eda927f439b" },
-    { "shape": "wolf_armor", "tint": "#c41c34", "hash": "28e56fd0db52c3e70ba313532b9ec7bbf928f9e8c58df22cfc201dc7d3e093b1" },
-    { "shape": "wolf_armor", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "c3c05b8eb2134c7fbe8e28dbea401cea4e22f1ea0eee8c7f81ba3efac946dea2" }
+    { "shape": "horse_armor", "tint": "#c41c34", "hash": "98e0a09724a1ef2aa7ba0fb6e6e2d9e998c55e6d9b49a6804e052bb4774651c3" },
+    { "shape": "horse_armor", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "3792ca7d7e2d405a297ad026d73a7117794d722115466d29cdde828ddd87aa59" },
+    { "shape": "wolf_armor", "tint": "#c41c34", "hash": "1d72cd3b50b41af255e2ee9790fc15463bf892a3e22c424e0b71c939d0a45a43" },
+    { "shape": "wolf_armor", "tint": "#3b62c9", "secondColor": "#f0c94f", "hash": "8b95f4002b381370ce7ba84b77db3d4f14a8437f74ac233eca4be53fdb851990" }
   ]
 }

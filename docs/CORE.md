@@ -242,7 +242,7 @@ generateItemPicture({ kind: 'gem', palette: ['#101820', '#30485a', '#6a8ca0', '#
 - Shapes are built from polygons, thick strokes and ellipses, outlined and lit from the top left. They are drawn in this code, clean-room: no pixels come from any game's textures.
 - Colour: `palette` (two to eight colours, darkest first, used as given), else `colour` (`color` also works), else one of 13 `material` presets (`iron`, `gold`, `copper`, `diamond`, `emerald`, `netherite`, `amethyst`, `ruby`, `lapis`, `quartz`, `obsidian`, `stone`, `wood`), else the kind's own. A colour becomes a six-step OKLab ramp (`itemRamp(hex)`) that keeps its hue, with a small warm/cool shift.
 - `seed` picks a variant (gem cut, blade length, ingot pitch, fruit shape); `size` 32 and 64 are whole-pixel scales.
-- `ITEM_ART_ENGINE_VERSION = 1.1.0`; `core/itemart-golden.json` pins 25 hashes and `core/itemshape-golden.json` 68; `node scripts/itemart-goldens.mjs` lists moved cases (`--write` to accept them).
+- `ITEM_ART_ENGINE_VERSION = 1.2.0`; `core/itemart-golden.json` pins 25 hashes and `core/itemshape-golden.json` 68; `node scripts/itemart-goldens.mjs` lists moved cases (`--write` to accept them).
 
 `generateItem()` above is unchanged but deprecated: use `generate({ kind: 'item', shape })`. `generateItemPicture()` stays as the lower-level call that `generate()` uses.
 

@@ -5,7 +5,7 @@
  * No DOM, canvas, network, randomness or AI: the same options give the same bytes.
  * Sizes 32 and 64 are whole-pixel scales of the 16 x 16 drawing.
  */
-export const ITEM_ART_ENGINE_VERSION = '1.1.0';
+export const ITEM_ART_ENGINE_VERSION = '1.2.0';
 
 const N = 16;
 const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
@@ -148,8 +148,8 @@ export const ITEM_ART_KINDS = [
   { id: 'chestplate', name: 'Chestplate', family: 'armour', colour: '#cfcfcf' },
   { id: 'leggings', name: 'Leggings', family: 'armour', colour: '#cfcfcf' },
   { id: 'boots', name: 'Boots', family: 'armour', colour: '#cfcfcf' },
-  { id: 'horse_armor', name: 'Horse Armour', family: 'armour', colour: '#cfcfcf' },
-  { id: 'wolf_armor', name: 'Wolf Armour', family: 'armour', colour: '#cfcfcf' },
+  { id: 'horse_armor', name: 'Horse Armour', family: 'armour', colour: '#cfcfcf', second: '#7a4a2a' },
+  { id: 'wolf_armor', name: 'Wolf Armour', family: 'armour', colour: '#cfcfcf', second: '#7a4a2a' },
   // U16: pictures for the community game types.
   { id: 'heart', name: 'Heart', family: 'game', colour: '#d0344a' },
   { id: 'beacon', name: 'Revive Beacon', family: 'game', colour: '#7a7a82', second: '#7af0e0' },
@@ -624,10 +624,18 @@ const DRAW = {
     fill(c, polygon([[13.4, 2.6], [12.4, 5.6], [10.4, 6.9], [9.1, 5.6], [10.4, 3.6]]), main, (x, y) => (x + y < 15.5 ? 0.85 : 0.42));
   },
   mace(c, { main, handle }) {
-    fill(c, stroke([3, 13], [8.4, 7.6], 0.7), handle);
-    const spikes = [[10, 3.2], [12.8, 6], [12.4, 3.6], [7.4, 4.4], [11.2, 8.6]];
-    fill(c, union(ellipse(10, 6, 2.6, 2.6), ...spikes.map(([x, y]) => stroke([10, 6], [x, y], 0.55))), main);
+    // A studded head on a wrapped grip with a pommel.
+    fill(c, stroke([3.4, 12.6], [7.8, 8.2], 0.7), handle, (x, y) => ((x + y) % 2 === 0 ? 0.65 : 0.4));
+    fill(c, ellipse(3, 13, 1.1, 1.1), main, () => 0.6);
+    const studs = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [10 + Math.cos((k * Math.PI) / 4) * 3.1, 6 + Math.sin((k * Math.PI) / 4) * 3.1]);
+    fill(c, union(ellipse(10, 6, 2.6, 2.6), ...studs.map(([x, y]) => ellipse(x, y, 0.6, 0.6))), main, (x, y) => {
+      const d = Math.hypot(x + 0.5 - 10, y + 0.5 - 6);
+      if (d > 2.7) return x + y < 16 ? 0.95 : 0.45;
+      return clamp(0.6 + (16 - x - y) * 0.05);
+    });
   },
+
+
   knife(c, { main, handle }) {
     fill(c, stroke([3, 13], [5.6, 10.4], 0.8), handle);
     fill(c, polygon([[6, 10.6], [6.4, 9], [12.6, 2.8], [13.4, 3.4], [8.4, 10.8]]), main, (x, y) => {
@@ -740,10 +748,15 @@ const DRAW = {
     fill(c, union(stroke([8.2, 5.6], [11.6, 2.6], 0.6), stroke([8.4, 5.8], [12.8, 5.4], 0.6), stroke([8, 5.4], [9, 2.4], 0.55)), second);
   },
   boat(c, { main, handle }) {
-    fill(c, polygon([[2.4, 8.2], [13.6, 8.2], [11.6, 12.8], [4.4, 12.8]]), main, (x, y) => (y <= 8 ? 0.85 : y >= 12 ? 0.2 : 0.5));
-    fill(c, stroke([5, 3], [9.8, 10.6], 0.55), handle);
-    fill(c, ellipse(10.2, 11.2, 1.1, 0.7), handle, () => 0.3);
+    // A hull from the side: bow and stern rising at the ends, a lit gunwale along the top,
+    // planked sides down to the keel, and a paddle laid across it.
+    const hull = polygon([[2.2, 5.6], [4.2, 8.2], [11.8, 8.2], [13.8, 6.2], [12.6, 11.6], [4, 11.6]]);
+    fill(c, hull, main, (x, y) => (y <= 8 ? 0.9 : y === 9 ? 0.25 : y >= 11 ? 0.2 : (x % 4 === 0 ? 0.45 : 0.55)));
+    fill(c, stroke([5, 3.2], [10.4, 9.8], 0.5), handle, () => 0.62);
+    fill(c, ellipse(4.6, 2.8, 1, 0.8), handle, () => 0.5);
   },
+
+
   flag(c, { main, second }) {
     fill(c, stroke([4, 2.6], [4, 13.4], 0.55), itemRamp('#8a8a8a'));
     const cloth = (x, y) => {
@@ -801,23 +814,31 @@ const DRAW = {
     );
     fill(c, boots, main, (x, y) => (y <= 5 ? 0.2 : y >= 13 ? 0.25 : x === 4 || x === 10 ? 0.75 : 0.5));
   },
-  horse_armor(c, { main }) {
-    // Side view of the piece alone: a long body cover, a raised neck guard and a face plate.
-    const cover = polygon([[2.6, 7.6], [9.6, 7.6], [9.6, 12.6], [2.6, 12.6]]);
-    const neck = polygon([[8.6, 7.8], [10.2, 4.6], [11.8, 5.2], [10.6, 9.2]]);
-    const face = polygon([[10.6, 2.6], [13.4, 3.4], [13.4, 7.6], [11.8, 6.6]]);
-    fill(c, cover, main, (x, y) => (y === 8 || y === 12 ? 0.2 : (x + y) % 5 === 0 ? 0.8 : 0.55));
-    fill(c, neck, main, () => 0.42);
-    fill(c, face, main, (x) => (x <= 11 ? 0.85 : 0.6));
+  horse_armor(c, { main, second }) {
+    // Barding seen from the side: a draped cover with a scalloped hem, a raised neck plate,
+    // a row of rivets and a leather strap across it.
+    const cover = (x, y) => {
+      const hem = 11.4 + (Math.floor(x / 2) % 2 === 0 ? 0.8 : 0);
+      return x + 0.5 >= 2.6 && x + 0.5 <= 11.2 && y + 0.5 >= 5.6 && y + 0.5 <= hem;
+    };
+    fill(c, cover, main, (x, y) => (y === 5 ? 0.85 : y === 6 ? 0.3 : 0.55 + (x % 3 === 0 ? -0.08 : 0)));
+    fill(c, polygon([[10.2, 5.8], [11.8, 2.6], [13.4, 3.2], [12.6, 7.6], [11, 8.4]]), main, (x) => (x <= 11 ? 0.8 : 0.5));
+    fill(c, (x, y) => cover(x, y) && y === 7 && x % 2 === 1, main, () => 0.98);
+    fill(c, (x, y) => cover(x, y) && (x === 6 || x === 7) && y >= 8, second, (x) => (x === 6 ? 0.65 : 0.4));
   },
 
-  wolf_armor(c, { main }) {
-    const plates = union(
-      polygon([[3.4, 8], [12.6, 8], [12.6, 12.2], [3.4, 12.2]]),
-      ...[4.6, 7.4, 10.2].map((x) => polygon([[x - 1, 8], [x + 0.4, 5.4], [x + 1.4, 8]])),
-    );
-    fill(c, plates, main, (x, y) => (y >= 12 ? 0.2 : y <= 7 ? 0.85 : 0.55));
+
+  wolf_armor(c, { main, second }) {
+    // A dog's coat of plates from the side: rounded over the back, rows of overlapping plates,
+    // a rivet row, a strap and a buckle underneath.
+    const coat = (x, y) => ellipse(8, 10.6, 5.8, 3.6)(x, y) && y + 0.5 <= 10.8;
+    fill(c, coat, main, (x, y) => (y === 7 ? 0.85 : (y - 8) % 2 === 1 ? 0.3 : 0.6 + (x < 6 ? 0.1 : 0)));
+    fill(c, (x, y) => coat(x, y) && y === 8 && x % 3 === 1, main, () => 0.98);
+    fill(c, union(polygon([[4, 10.8], [5.6, 10.8], [5.6, 12.8], [4, 12.8]]), polygon([[10.4, 10.8], [12, 10.8], [12, 12.8], [10.4, 12.8]])), second, () => 0.45);
+    fill(c, (x, y) => (x === 4 || x === 11) && y === 11, itemRamp('#d8b040'), () => 0.9);
   },
+
+
 };
 
 function normalizeHex(value) {
@@ -912,6 +933,15 @@ const PLANTS = {
   },
   crop(c, { main, second, stage, seed }) {
     // The same plant growing: more and taller stems each stage, heads from stage 2.
+    if (stage === 0) {
+      // Just sown: three short sprouts, each with a pair of leaves.
+      for (const [x, k] of [[3.5, 0], [8, 1], [12.5, 2]]) {
+        const top = 12.6 - hash(k, 4, seed) * 1.2;
+        fill(c, stroke([x, 16], [x, top], 0.5), main, () => 0.45);
+        fill(c, union(leaf(x - 1.2, top - 0.2, 1.3, 0.55, 0.5), leaf(x + 1.2, top - 0.2, 1.3, 0.55, -0.5)), main, (px) => (px + 0.5 < x ? 0.8 : 0.6));
+      }
+      return;
+    }
     const height = [4, 7, 10, 12][stage];
     const stems = [3, 5, 7, 7][stage];
     for (let k = 0; k < stems; k++) {

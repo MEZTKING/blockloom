@@ -1,12 +1,12 @@
 {
-  "engineVersion": "1.1.0",
+  "engineVersion": "1.2.0",
   "seed": 20261124,
   "hash": "sha256",
   "cases": [
     { "shape": "sapling", "hash": "33a86f5f1de1d1f11fdc1234c803a4f3668ea761b73298c6ce46995c7b3aa803" },
     { "shape": "sapling", "tint": "#c41c34", "hash": "02b1c6bac5b95d6241659953fe52eb071e2f27f8d5de5df029c7ac2677b547c9" },
-    { "shape": "crop", "stage": 0, "hash": "779c713893ce5583a426ecfe49d71e552c0d90e1ece8134511b93ae6e49fd190" },
-    { "shape": "crop", "stage": 0, "tint": "#c41c34", "hash": "8856c83596059cfc15aebe4f2557ef1db2cb8fd046f8788d3e72f56ebcef898e" },
+    { "shape": "crop", "stage": 0, "hash": "78ddc65b6ea92eda725634f463c919ecefeba627b96cc2391e1d914ebb816189" },
+    { "shape": "crop", "stage": 0, "tint": "#c41c34", "hash": "f96ba60f2e729d322cf73c54ed6ae9880f80361a7dd80da352ed2072f7a06343" },
     { "shape": "crop", "stage": 1, "hash": "b375422cc8a090b4ff8087d11108786def52cf1b7f8a975b7b43c26cf9525dcd" },
     { "shape": "crop", "stage": 1, "tint": "#c41c34", "hash": "3dfe4b3f4a90fee114168cd080f0957432c80ca197a73c0748764f2efc01c199" },
     { "shape": "crop", "stage": 2, "hash": "2fcd32c7660e7d22e50f0d58d76c4664870b5aa194e640fbeee5f94c415152a2" },
