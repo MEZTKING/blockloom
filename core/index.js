@@ -48,3 +48,13 @@ export {
   generateItemThemeSheet,
   listItemThemes,
 } from './itemthemes.js';
+
+export {
+  ITEM_ART_ENGINE_VERSION,
+  ITEM_ART_KINDS,
+  ITEM_ART_MATERIALS,
+  generateItemPicture,
+  itemRamp,
+  listItemArtKinds,
+  listItemArtMaterials,
+} from './itemart.js';

@@ -22,6 +22,9 @@
     },
     "./itemtheme-golden.json": {
       "default": "./itemtheme-golden.json"
+    },
+    "./itemart-golden.json": {
+      "default": "./itemart-golden.json"
     }
   },
   "files": [
@@ -32,6 +35,8 @@
     "items.js",
     "itemthemes.js",
     "themes.js",
+    "itemart.js",
+    "itemart-golden.json",
     "golden.json",
     "item-golden.json",
     "itemtheme-golden.json",
