@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (after 1.15.0)
+## @blockloom/core 1.16.0 (tag `core-v1.16.0`)
 
 Item art goes to **1.2.0**.
 
@@ -10,8 +10,8 @@ These follow MSM's look at every shape at 8×:
 
 - `boat`: a hull seen from the side, with the bow and stern rising at the ends, a lit gunwale, planked sides and a paddle laid across.
 - `mace`: a studded head, with a wrapped grip and a pommel.
-- `horse_armor`: barding with a scalloped hem, a neck plate, a row of rivets and a leather strap (second colour, brown by default).
-- `wolf_armor`: a coat of overlapping plates with rivets, and two straps with buckles.
+- `horse_armor`: a flat barding panel seen side-on, with a saddle-cloth top edge, the neck plate rising at one end, a scalloped hem, rivets and a leather strap (second colour, brown by default).
+- `wolf_armor`: a plated vest seen from above, with a collar, two buckled straps across it and rivets.
 - `crop` stage 0: three short sprouts with a pair of leaves each.
 - Moved: `core/itemshape-golden.json` cases for mace, boat, horse_armor and wolf_armor (8), and `core/plant-golden.json` cases for crop stage 0 (2).
 

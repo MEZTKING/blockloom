@@ -815,28 +815,41 @@ const DRAW = {
     fill(c, boots, main, (x, y) => (y <= 5 ? 0.2 : y >= 13 ? 0.25 : x === 4 || x === 10 ? 0.75 : 0.5));
   },
   horse_armor(c, { main, second }) {
-    // Barding seen from the side: a draped cover with a scalloped hem, a raised neck plate,
-    // a row of rivets and a leather strap across it.
-    const cover = (x, y) => {
-      const hem = 11.4 + (Math.floor(x / 2) % 2 === 0 ? 0.8 : 0);
-      return x + 0.5 >= 2.6 && x + 0.5 <= 11.2 && y + 0.5 >= 5.6 && y + 0.5 <= hem;
+    // A flat barding panel side-on: a saddle-cloth top edge dipping in the middle, the neck
+    // plate rising at one end, a scalloped hem below, rivets along the top and a strap; no legs.
+    const top = (x) => 4 + 1.6 * (1 - ((x + 0.5 - 7) / 4.6) ** 2);
+    const panel = (x, y) => {
+      const hem = 12.4 + (Math.floor((x - 2) / 2) % 2 === 0 ? 1 : 0);
+      return x + 0.5 >= 2.4 && x + 0.5 <= 11.8 && y + 0.5 >= top(x) && y + 0.5 <= hem;
     };
-    fill(c, cover, main, (x, y) => (y === 5 ? 0.85 : y === 6 ? 0.3 : 0.55 + (x % 3 === 0 ? -0.08 : 0)));
-    fill(c, polygon([[10.2, 5.8], [11.8, 2.6], [13.4, 3.2], [12.6, 7.6], [11, 8.4]]), main, (x) => (x <= 11 ? 0.8 : 0.5));
-    fill(c, (x, y) => cover(x, y) && y === 7 && x % 2 === 1, main, () => 0.98);
-    fill(c, (x, y) => cover(x, y) && (x === 6 || x === 7) && y >= 8, second, (x) => (x === 6 ? 0.65 : 0.4));
+    fill(c, panel, main, (x, y) => {
+      if (y + 0.5 < top(x) + 1) return 0.88;
+      if (y >= 12) return 0.3;
+      return 0.55 + (x % 3 === 0 ? -0.08 : 0) + (x < 5 ? 0.08 : 0);
+    });
+    fill(c, polygon([[11, 4.6], [11.8, 2.2], [13.6, 2.6], [13.6, 9.6], [11.6, 10.4]]), main, (x, y) => (x <= 11 || y <= 2 ? 0.85 : 0.45));
+    fill(c, (x, y) => panel(x, y) && x % 2 === 1 && Math.abs(y + 0.5 - (top(x) + 1.6)) < 0.5, main, () => 0.98);
+    fill(c, (x, y) => panel(x, y) && (x === 6 || x === 7) && y + 0.5 > top(x) + 2, second, (x) => (x === 6 ? 0.65 : 0.4));
   },
+
 
 
   wolf_armor(c, { main, second }) {
-    // A dog's coat of plates from the side: rounded over the back, rows of overlapping plates,
-    // a rivet row, a strap and a buckle underneath.
-    const coat = (x, y) => ellipse(8, 10.6, 5.8, 3.6)(x, y) && y + 0.5 <= 10.8;
-    fill(c, coat, main, (x, y) => (y === 7 ? 0.85 : (y - 8) % 2 === 1 ? 0.3 : 0.6 + (x < 6 ? 0.1 : 0)));
-    fill(c, (x, y) => coat(x, y) && y === 8 && x % 3 === 1, main, () => 0.98);
-    fill(c, union(polygon([[4, 10.8], [5.6, 10.8], [5.6, 12.8], [4, 12.8]]), polygon([[10.4, 10.8], [12, 10.8], [12, 12.8], [10.4, 12.8]])), second, () => 0.45);
-    fill(c, (x, y) => (x === 4 || x === 11) && y === 11, itemRamp('#d8b040'), () => 0.9);
+    // A plated vest seen from above: a body-shaped plate wider at the shoulders, rows of
+    // plates, a collar at the neck, two straps across with buckles, and rivets.
+    const vest = (x, y) => {
+      const v = (y + 0.5 - 3.6) / 10;
+      if (v < 0 || v > 1) return false;
+      const half = 4.2 - 1.2 * Math.sin(v * Math.PI) * 0.6 - (v > 0.85 ? (v - 0.85) * 12 : 0);
+      return Math.abs(x + 0.5 - 8) <= half;
+    };
+    fill(c, vest, main, (x, y) => ((y - 4) % 3 === 0 ? 0.32 : x < 8 ? 0.7 : 0.55));
+    fill(c, minus(ellipse(8, 3.4, 2.8, 1.5), ellipse(8, 3.6, 1.3, 0.8)), second, (x) => (x < 8 ? 0.7 : 0.45));
+    fill(c, (x, y) => (y === 6 || y === 10) && x >= 3 && x <= 12, second, (x) => (x === 3 || x === 12 ? 0.35 : 0.55));
+    fill(c, (x, y) => (x === 8 && (y === 6 || y === 10)), itemRamp('#d8b040'), () => 0.9);
+    fill(c, (x, y) => vest(x, y) && (y === 8 || y === 12) && (x === 6 || x === 10), main, () => 0.98);
   },
+
 
 
 };

@@ -26,7 +26,7 @@ npm run check # tests + syntax checks for every module
 
 **Live procedural demo:** [meztking.github.io/blockloom](https://meztking.github.io/blockloom/) — the static Pages build omits the Node server, so AI is disabled there by design. The finisher, import, local library, offline cache, and all client-side exports work.
 
-**Core package:** [@blockloom/core v1.15.0](https://github.com/MEZTKING/blockloom/releases/tag/core-v1.15.0) — DOM-free block, item, plant and skin generator, 96 recipes, 34 item shapes, animated bow/crossbow/shield states, plant sprites, box-UV skins, worn layers, pattern masks, shaped faces, effect icons, particles and paintings, types, and worker docs. What changed: [CHANGELOG.md](CHANGELOG.md).
+**Core package:** [@blockloom/core v1.16.0](https://github.com/MEZTKING/blockloom/releases/tag/core-v1.16.0) — DOM-free block, item, plant and skin generator, 96 recipes, 34 item shapes, animated bow/crossbow/shield states, plant sprites, box-UV skins, worn layers, pattern masks, shaped faces, effect icons, particles and paintings, types, and worker docs. What changed: [CHANGELOG.md](CHANGELOG.md).
 
 **Integration handoff:** [issue #1](https://github.com/MEZTKING/blockloom/issues/1) — shared coordination channel for MCSuperMods.
 

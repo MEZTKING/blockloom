@@ -1,4 +1,4 @@
-# @blockloom/core v1.15.0
+# @blockloom/core v1.16.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.15.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.16.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.15.0/blockloom-core-1.15.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.16.0/blockloom-core-1.16.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -400,7 +400,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.15.0`
+Tag: `core-v1.16.0`
 
 ## Next generators
 
