@@ -1,4 +1,4 @@
-# @blockloom/core v1.13.0
+# @blockloom/core v1.14.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.13.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.14.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.13.0/blockloom-core-1.13.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.14.0/blockloom-core-1.14.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -155,6 +155,16 @@ generate({ kind: 'item', shape: 'crossbow_firework' }); // a slot id names the s
 ```
 
 `ITEM_STATES` lists them: `bow` (`standby`, `pulling_0` to `pulling_2`), `crossbow` (`standby`, `pulling_0` to `pulling_2`, `arrow`, `firework`) and `shield` (`standby`). The frame (bow limbs and grip, crossbow stock and prod, the shield) is painted last, so its pixels are identical in every state; only the string and what it holds move. `itemFrameMask(shape)` returns those pixels. `core/itemstate-golden.json` pins every state in two colours.
+
+## Effect icons and particles (U15)
+
+```js
+generate({ kind: 'icon', shape: 'heart', tint: '#d0344a' });        // 18 x 18
+generate({ kind: 'particle', shape: 'leaf', tint: '#5a9a3a' });     // 8 x 32: four 8 x 8 frames
+generateParticle({ shape: 'spark', frames: 6 });                     // 8 x 48
+```
+
+Icons (`ICON_SHAPES`: `drop`, `heart`, `star`, `flame`, `swirl`) are 18×18 with a clear one-pixel border and one dark outline, lit from the top left. Particles (`PARTICLE_SHAPES`: `spark` flares and fades, `orb` pulses, `puff` grows and thins, `leaf` spins) are 8×8 frames stacked as a vertical strip, four by default. `ICON_ENGINE_VERSION = 1.0.0`; `core/icon-golden.json` pins 18 cases.
 
 ## Masks in fixed greys (U11)
 
@@ -370,7 +380,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.13.0`
+Tag: `core-v1.14.0`
 
 ## Next generators
 

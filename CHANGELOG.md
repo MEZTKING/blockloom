@@ -1,5 +1,16 @@
 # Changelog
 
+## @blockloom/core 1.14.0 (tag `core-v1.14.0`)
+
+New icon engine **1.0.0**. This release only adds: no golden moved.
+
+### Added
+
+- **Effect icons (U15):** `generate({ kind: 'icon', shape })` and `generateIcon()` draw an 18×18 `drop`, `heart`, `star`, `flame` or `swirl`, with a clear border and one dark outline.
+- **Particles (U15):** `generate({ kind: 'particle', shape, frames })` and `generateParticle()` draw an 8×8 `spark`, `orb`, `puff` or `leaf` in `frames` frames, four by default, stacked as a vertical strip.
+- `ICON_SHAPES`, `PARTICLE_SHAPES` and `ICON_ENGINE_VERSION`.
+- **`core/icon-golden.json`** pins 18 cases. Tests check the icon border and outline, and that particle frames change.
+
 ## @blockloom/core 1.13.0 (tag `core-v1.13.0`)
 
 The block engine stays at **2.0.0**. This release only adds: no golden moved, and 8 were added.

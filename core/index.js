@@ -83,3 +83,11 @@ export {
   TRIM_STYLES,
   generateMask,
 } from './masks.js';
+
+export {
+  ICON_ENGINE_VERSION,
+  ICON_SHAPES,
+  PARTICLE_SHAPES,
+  generateIcon,
+  generateParticle,
+} from './icons.js';

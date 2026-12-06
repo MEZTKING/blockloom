@@ -447,3 +447,17 @@ export const POT_PICTURES: PotPicture[];
 export const PATTERN_MASK_GREY: string;
 export const TRIM_KEY_GREYS: string[];
 export const MASK_ENGINE_VERSION: string;
+
+/** U15: effect icons and particles. */
+export type IconShape = 'drop' | 'heart' | 'star' | 'flame' | 'swirl';
+export type ParticleShape = 'spark' | 'orb' | 'puff' | 'leaf';
+export interface GeneratedIcon { width: 18; height: 18; rgba: Uint8ClampedArray; recipe: { kind: 'icon'; shape: IconShape; colour: string; engineVersion: string }; version: string; }
+export interface GeneratedParticle { width: 8; height: number; frames: number; rgba: Uint8ClampedArray; recipe: { kind: 'particle'; shape: ParticleShape; colour: string; frames: number; seed: number; engineVersion: string }; version: string; }
+export function generateIcon(options?: { shape?: IconShape; colour?: string; color?: string }): GeneratedIcon;
+/** `frames` (default 4) frames of 8 x 8 stacked as a vertical strip. */
+export function generateParticle(options?: { shape?: ParticleShape; colour?: string; color?: string; frames?: number; seed?: number }): GeneratedParticle;
+export function generate(options: { kind: 'icon'; shape?: IconShape; tint?: string; colour?: string }): GeneratedIcon;
+export function generate(options: { kind: 'particle'; shape?: ParticleShape; tint?: string; colour?: string; frames?: number; seed?: number }): GeneratedParticle;
+export const ICON_SHAPES: IconShape[];
+export const PARTICLE_SHAPES: ParticleShape[];
+export const ICON_ENGINE_VERSION: string;
