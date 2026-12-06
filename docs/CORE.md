@@ -1,4 +1,4 @@
-# @blockloom/core v1.14.0
+# @blockloom/core v1.15.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.14.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.15.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.14.0/blockloom-core-1.14.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.15.0/blockloom-core-1.15.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -155,6 +155,16 @@ generate({ kind: 'item', shape: 'crossbow_firework' }); // a slot id names the s
 ```
 
 `ITEM_STATES` lists them: `bow` (`standby`, `pulling_0` to `pulling_2`), `crossbow` (`standby`, `pulling_0` to `pulling_2`, `arrow`, `firework`) and `shield` (`standby`). The frame (bow limbs and grip, crossbow stock and prod, the shield) is painted last, so its pixels are identical in every state; only the string and what it holds move. `itemFrameMask(shape)` returns those pixels. `core/itemstate-golden.json` pins every state in two colours.
+
+## Paintings and game pictures (U16)
+
+```js
+generate({ kind: 'painting', scene: 'sea', width: 32, height: 32, seed: 4 });
+generate({ kind: 'painting', scene: 'mountains', width: 64, height: 32, palette: myColours });
+generate({ kind: 'item', shape: 'beacon' }); // heart, beacon, generator, card
+```
+
+A painting is a framed scene (`PAINTING_SCENES`: `landscape`, `sea`, `night`, `mountains`, `meadow`, `abstract`) built from layered bands (sky lighter towards the horizon, a sun or moon, far and near hills, ground or water) with a one-pixel wooden frame. Width and height are rounded to multiples of 16 (one block each), from 16 to 64. A `palette` replaces the scene's colours: each layer takes a band of it, the ground darkest. The community game pictures (`GAME_PICTURE_SHAPES`: `heart`, `beacon` — a revive beacon, `generator` — a generator mark, `card` — a catalogue card) are item shapes with the usual outline and border. `PAINTING_ENGINE_VERSION = 1.0.0`; `core/painting-golden.json` pins 21 cases.
 
 ## Effect icons and particles (U15)
 
@@ -380,7 +390,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.14.0`
+Tag: `core-v1.15.0`
 
 ## Next generators
 

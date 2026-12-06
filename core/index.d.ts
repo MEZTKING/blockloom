@@ -303,8 +303,10 @@ export type ItemShapeId =
 /** U8: animated items and their drawn states. */
 export type ItemStateShape = 'bow' | 'crossbow' | 'shield';
 export type ItemState = 'standby' | 'pulling_0' | 'pulling_1' | 'pulling_2' | 'arrow' | 'firework';
-export type ItemArtKindId = ItemShapeId | ItemStateShape | 'nugget' | 'dust' | 'shard' | 'dagger' | 'bread' | 'meat' | 'cookie' | 'potion';
-export interface ItemArtKind { id: ItemArtKindId; name: string; family: 'material' | 'weapon' | 'tool' | 'food' | 'bottle' | 'armour' | 'misc'; colour: string; second?: string; }
+/** U16: the community game pictures, drawn as items. */
+export type GamePictureShape = 'heart' | 'beacon' | 'generator' | 'card';
+export type ItemArtKindId = ItemShapeId | ItemStateShape | GamePictureShape | 'nugget' | 'dust' | 'shard' | 'dagger' | 'bread' | 'meat' | 'cookie' | 'potion';
+export interface ItemArtKind { id: ItemArtKindId; name: string; family: 'material' | 'weapon' | 'tool' | 'food' | 'bottle' | 'armour' | 'misc' | 'game'; colour: string; second?: string; }
 export interface ItemArtMaterial { id: string; name: string; colour: string; }
 export interface ItemArtRecipe {
   kind: ItemArtKindId;
@@ -335,6 +337,7 @@ export function generateItemPicture(options?: {
 }): GeneratedItemPicture;
 export const ITEM_SHAPES: ItemShapeId[];
 export const ITEM_STATES: Record<ItemStateShape, ItemState[]>;
+export const GAME_PICTURE_SHAPES: GamePictureShape[];
 /** The 256 pixels (1 = frame) an animated item's frame covers: identical in every state. */
 export function itemFrameMask(shape: string): Uint8Array | null;
 /** U7: an item picture through generate(). promptColor's light is an offset from mid lightness. */
@@ -461,3 +464,12 @@ export function generate(options: { kind: 'particle'; shape?: ParticleShape; tin
 export const ICON_SHAPES: IconShape[];
 export const PARTICLE_SHAPES: ParticleShape[];
 export const ICON_ENGINE_VERSION: string;
+
+/** U16: framed scenes. */
+export type PaintingScene = 'landscape' | 'sea' | 'night' | 'mountains' | 'meadow' | 'abstract';
+export interface GeneratedPainting { width: number; height: number; rgba: Uint8ClampedArray; recipe: { kind: 'painting'; scene: PaintingScene; width: number; height: number; palette: Palette | null; seed: number; engineVersion: string }; version: string; }
+/** width and height are rounded to multiples of 16, from 16 to 64. */
+export function generatePainting(options?: { width?: number; height?: number; scene?: PaintingScene; palette?: Palette; seed?: number }): GeneratedPainting;
+export function generate(options: { kind: 'painting'; width?: number; height?: number; scene?: PaintingScene; palette?: Palette; seed?: number }): GeneratedPainting;
+export const PAINTING_SCENES: PaintingScene[];
+export const PAINTING_ENGINE_VERSION: string;

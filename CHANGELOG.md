@@ -1,5 +1,18 @@
 # Changelog
 
+## @blockloom/core 1.15.0 (tag `core-v1.15.0`)
+
+New painting engine **1.0.0**. Item art stays at 1.1.0: the game pictures are new shapes and no existing item moved. This release only adds; no golden moved.
+
+### Added
+
+- **Paintings (U16):** `generate({ kind: 'painting', scene, width, height, palette, seed })` and `generatePainting()`.
+  - Six scenes: `landscape`, `sea`, `night`, `mountains`, `meadow` and `abstract`, built from layered bands with a wooden frame.
+  - Width and height go in 16-pixel steps, from 16 to 64.
+  - A `palette` replaces the scene's colours.
+- **Game pictures (U16):** item shapes `heart`, `beacon` (revive beacon), `generator` (generator mark) and `card` (catalogue card), listed in `GAME_PICTURE_SHAPES`.
+- **`core/painting-golden.json`** pins 21 cases. Tests check the sizes, the frame, the palette and the game pictures' border and outline.
+
 ## @blockloom/core 1.14.0 (tag `core-v1.14.0`)
 
 New icon engine **1.0.0**. This release only adds: no golden moved.

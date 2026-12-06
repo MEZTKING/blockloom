@@ -150,6 +150,11 @@ export const ITEM_ART_KINDS = [
   { id: 'boots', name: 'Boots', family: 'armour', colour: '#cfcfcf' },
   { id: 'horse_armor', name: 'Horse Armour', family: 'armour', colour: '#cfcfcf' },
   { id: 'wolf_armor', name: 'Wolf Armour', family: 'armour', colour: '#cfcfcf' },
+  // U16: pictures for the community game types.
+  { id: 'heart', name: 'Heart', family: 'game', colour: '#d0344a' },
+  { id: 'beacon', name: 'Revive Beacon', family: 'game', colour: '#7a7a82', second: '#7af0e0' },
+  { id: 'generator', name: 'Generator Mark', family: 'game', colour: '#3a4a6a', second: '#f0d040' },
+  { id: 'card', name: 'Catalogue Card', family: 'game', colour: '#3b62c9', second: '#5aa040' },
   // U8: items drawn in several states.
   { id: 'bow', name: 'Bow', family: 'weapon', colour: '#9c6e3a', second: '#e8e4d8' },
   { id: 'crossbow', name: 'Crossbow', family: 'weapon', colour: '#8c8c8c', second: '#e8e4d8' },
@@ -190,6 +195,9 @@ export function itemFrameMask(shape) {
   else return null;
   return Uint8Array.from(canvas.ramp, (ramp) => (ramp ? 1 : 0));
 }
+
+/** U16: the community game pictures, drawn as items (generate({ kind: 'item', shape })). */
+export const GAME_PICTURE_SHAPES = ['heart', 'beacon', 'generator', 'card'];
 
 export const ITEM_SHAPES = [
   'sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'spear', 'mace', 'knife', 'boomerang',
@@ -577,6 +585,37 @@ const DRAW = {
     fill(c, outer, main, (x, y) => (x + y < 12 ? 0.8 : 0.4));
     fill(c, inner, second, (x, y) => (Math.abs(x + 0.5 - 8) < 0.9 ? 0.3 : x < 8 ? 0.7 : 0.5));
     fill(c, ellipse(8, 7.4, 1.4, 1.4), main, (x, y) => (x + y < 15 ? 0.9 : 0.45));
+  },
+
+  /* ---- U16: pictures for the community game types ---- */
+  heart(c, { main }) {
+    const heart = (x, y) => {
+      const X = (x + 0.5 - 8) / 5, Y = (8 - (y + 0.5)) / 5 + 0.1;
+      return (X * X + Y * Y - 1) ** 3 - X * X * Y * Y * Y <= 0;
+    };
+    fill(c, heart, main);
+    fill(c, (x, y) => heart(x, y) && ((x === 5 && y >= 4 && y <= 5) || (x === 6 && y === 4)), main, () => 0.98);
+  },
+  beacon(c, { main, second }) {
+    // A revive beacon: a stone base, a glass case and a bright core sending a beam up.
+    const glass = itemRamp(GLASS);
+    fill(c, polygon([[3.2, 11], [12.8, 11], [12.8, 13.8], [3.2, 13.8]]), main, (x, y) => (y === 11 ? 0.75 : 0.35));
+    fill(c, polygon([[4.2, 5.2], [11.8, 5.2], [11.8, 11], [4.2, 11]]), glass, (x) => (x <= 5 ? 0.95 : 0.65), 170);
+    fill(c, ellipse(8, 8.2, 1.9, 1.9), second, (x, y) => (x + y < 16 ? 0.95 : 0.65));
+    fill(c, polygon([[7.2, 2.2], [8.8, 2.2], [8.8, 5.2], [7.2, 5.2]]), second, () => 0.9);
+  },
+  generator(c, { main, second }) {
+    // A generator mark: a round badge with a lightning bolt.
+    fill(c, ellipse(8, 8, 5.9, 5.9), main, (x, y) => (Math.hypot(x + 0.5 - 8, y + 0.5 - 8) > 4.6 ? 0.3 : 0.55));
+    fill(c, polygon([[9.2, 3.2], [5.6, 8.6], [7.8, 8.6], [6.8, 12.8], [10.4, 7.2], [8.2, 7.2]]), second, (x, y) => (x + y < 15 ? 0.95 : 0.7));
+  },
+  card(c, { main, second, seed }) {
+    // A catalogue card: a pale card with a coloured header, a picture box and text lines.
+    const paper = itemRamp('#ece4d0');
+    fill(c, polygon([[3.2, 2.2], [12.8, 2.2], [12.8, 13.8], [3.2, 13.8]]), paper, (x, y) => (x === 3 || y === 2 ? 0.95 : x === 12 || y === 13 ? 0.45 : 0.75));
+    fill(c, polygon([[4, 3], [12, 3], [12, 5], [4, 5]]), main, () => 0.6);
+    fill(c, polygon([[5, 6], [11, 6], [11, 9.6], [5, 9.6]]), second, (x, y) => (x + y < 15 ? 0.8 : 0.5));
+    fill(c, (x, y) => (y === 11 && x >= 5 && x <= 10) || (y === 12 && x >= 5 && x <= 5 + 2 + pickOf(seed, 51)(4)), paper, () => 0.15);
   },
 
   /* ---- U7 shapes: drawn clean-room, inside a transparent one-pixel border ---- */

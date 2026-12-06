@@ -55,6 +55,7 @@ export {
   ITEM_ART_KINDS,
   ITEM_ART_MATERIALS,
   ITEM_SHAPES,
+  GAME_PICTURE_SHAPES,
   ITEM_STATES,
   PLANT_KINDS,
   generateItemPicture,
@@ -91,3 +92,9 @@ export {
   generateIcon,
   generateParticle,
 } from './icons.js';
+
+export {
+  PAINTING_ENGINE_VERSION,
+  PAINTING_SCENES,
+  generatePainting,
+} from './paintings.js';

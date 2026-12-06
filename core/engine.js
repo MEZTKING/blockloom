@@ -373,6 +373,7 @@ function mixRgb(a, b, t) {
 
 import { generateItemPicture, generatePlantSprite } from './itemart.js';
 import { generateIcon, generateParticle } from './icons.js';
+import { generatePainting } from './paintings.js';
 import {
   COLOR_WORDS,
   FINISHES,
@@ -1721,6 +1722,9 @@ export function promptColorFromTint(hex, materialId) {
 export function generate(options = {}) {
   if (options.kind === 'item') return generateItemShape(options);
   if (options.kind === 'plant') return generatePlantShape(options);
+  if (options.kind === 'painting') {
+    return generatePainting({ width: options.width, height: options.height, scene: options.scene, palette: normalizePalette(options.palette), seed: options.seed });
+  }
   if (options.kind === 'icon' || options.kind === 'particle') {
     const colour = normalizeHex(options.tint) || normalizeHex(options.colour ?? options.color);
     const draw = options.kind === 'icon' ? generateIcon : generateParticle;
