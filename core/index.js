@@ -98,3 +98,12 @@ export {
   PAINTING_SCENES,
   generatePainting,
 } from './paintings.js';
+
+export {
+  LEARN_FORMAT,
+  drawFromModel,
+  learnItemModel,
+  modelHash,
+  scoreModel,
+} from './learn.js';
+export { TRAINED_ITEMS } from './trained/index.js';

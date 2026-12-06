@@ -319,6 +319,8 @@ export interface ItemArtRecipe {
   seed: number;
   size: 16 | 32 | 64;
   engineVersion: string;
+  /** The trained model that drew it (its fingerprint and how many pictures it learned from), else null. */
+  trained: { hash: string; examples: number } | null;
   /** Set by generate({ kind: 'item' }). */
   shape?: ItemArtKindId;
   /** The drawn state of an animated item, else null. */
@@ -355,6 +357,10 @@ export interface ItemGenerateOptions {
   material?: string;
   seed?: number;
   size?: 16 | 32 | 64;
+  /** false: ignore a trained model and use the hand-written drawing. */
+  trained?: boolean;
+  /** Draw from this model instead of the trained one (for example one learned in an app). */
+  model?: ItemModel;
 }
 export function generate(options: ItemGenerateOptions): GeneratedItemPicture;
 /** The six-step OKLab ramp item pictures shade a colour with. */
@@ -480,3 +486,28 @@ export function generatePainting(options?: { width?: number; height?: number; sc
 export function generate(options: { kind: 'painting'; width?: number; height?: number; scene?: PaintingScene; palette?: Palette; seed?: number }): GeneratedPainting;
 export const PAINTING_SCENES: PaintingScene[];
 export const PAINTING_ENGINE_VERSION: string;
+
+/** Learning: models of a picture family from example pictures (statistics, no network). */
+export interface ItemModel {
+  format: number;
+  family: 'item';
+  shape: string;
+  examples: number;
+  /** Each example's centred silhouette as 16 row bitmasks. */
+  exemplars: number[][];
+  /** How often each of the 256 pixels is part of the item (0..1). */
+  silhouette: number[];
+  /** Per pixel: 0 the recoloured main part, 1 a second part with its own colours, -1 empty. */
+  parts: number[];
+  outline: { on: boolean; ratio: number };
+  shading: { shades: number; steps: number[]; hueTurn: number; light: [number, number]; noise: number; highlight: number[] };
+  colour: string;
+  second: string[] | null;
+}
+export const LEARN_FORMAT: number;
+export function learnItemModel(images: { width: number; height: number; rgba: ArrayLike<number> }[], options?: { shape?: string }): ItemModel;
+export function drawFromModel(model: ItemModel, options?: { colour?: string; seed?: number }): Uint8ClampedArray;
+export function modelHash(model: ItemModel): string;
+export function scoreModel(model: ItemModel, images: { width: number; height: number; rgba: ArrayLike<number> }[]): { overlap: number; paletteDistance: number; border: boolean; closed: boolean | null };
+/** Models written by `npm run train`; empty until pictures are added. */
+export const TRAINED_ITEMS: Record<string, ItemModel>;

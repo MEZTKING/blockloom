@@ -1,4 +1,4 @@
-# @blockloom/core v1.16.0
+# @blockloom/core v1.17.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.16.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.17.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.16.0/blockloom-core-1.16.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.17.0/blockloom-core-1.17.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -155,6 +155,17 @@ generate({ kind: 'item', shape: 'disc', tint: '#2e2e34', secondColor: '#d0344a',
 - `secondColor` (a `#rrggbb` or a `promptColor`) colours the second part: spots on an egg, a disc's label, a flag's stripe, a pie's filling, a template's motif. Without one, a shape uses its own second colour, or a darker shade of the first.
 - Every shape is 16×16 with a see-through one-pixel border and one closed outline colour (the darkest colour drawn), lit from the top left. Armour is the worn piece from the front; horse and wolf armour are the piece alone, from the side.
 - The result is `generateItemPicture()`'s, with `recipe.kind: 'item'` and `recipe.shape`. `core/itemshape-golden.json` pins every shape in two colours.
+
+### Trained items
+
+Blockloom can learn an item shape from your pictures: see [training/README.md](../training/README.md).
+
+- `npm run train` learns a small model per shape folder that has pictures. A model holds the examples' centred silhouettes, a per-pixel silhouette map, the main part and a second part (with its own colours), the number of shades and their lightness steps, the hue turn, the light direction, noise, highlights and the outline. The trainer writes them to `core/trained/`.
+- `generate({ kind: 'item', shape })` then draws that shape from its model, in the colour asked. Seeds 1 to n take the n examples' silhouettes in turn; later seeds take the blended map. Shapes without pictures keep their drawing.
+- `trained: false` forces the drawing; `model` draws from a model you pass. `recipe.trained` records the model's fingerprint.
+- `learnItemModel(pictures)`, `drawFromModel(model, { colour, seed })` and `scoreModel(model, pictures)` are pure and work in a browser too.
+- `npm run train -- --report` writes a sheet and scores per shape to `docs/training/`.
+- A folder is only used with a `SOURCE.md` naming its author and licence. Never use the game's textures.
 
 ### Animated items (U8)
 
@@ -400,7 +411,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.16.0`
+Tag: `core-v1.17.0`
 
 ## Next generators
 

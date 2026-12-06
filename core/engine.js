@@ -1911,6 +1911,8 @@ function generateItemShape(options) {
     secondColor,
     palette: normalizePalette(pick('palette')),
     state: pick('state'),
+    trained: pick('trained'),
+    model: pick('model'),
     seed: pick('seed'),
     size: pick('size'),
   });

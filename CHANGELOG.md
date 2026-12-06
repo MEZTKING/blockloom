@@ -1,5 +1,22 @@
 # Changelog
 
+## @blockloom/core 1.17.0 (tag `core-v1.17.0`)
+
+No golden moved: with no training pictures yet, every item draws as before.
+
+### Added
+
+- **Training system for item pictures.**
+  - **Folders:** `training/items/<shape>/` has one folder per item shape. `training/README.md` says where pictures go: 16×16 PNG, see-through background, `SOURCE.md` with `Author:` and `Licence:`.
+  - **The rule:** only pictures you drew or may use, never the game's textures. The trainer refuses a folder without a proper `SOURCE.md` and says why. It leaves out pictures of the wrong size or without a see-through background.
+  - **Training:** `npm run train` (`scripts/train.mjs`) learns a model per shape and writes `core/trained/items/<shape>.json` and `core/trained/index.js`. Models are small and deterministic, and need no network or neural network.
+  - **Report:** `npm run train -- --report` writes a sheet per shape (the training pictures, then eight variants in three colours) and scores (silhouette overlap, palette distance, clear border, closed outline) to `docs/training/`.
+  - **Drawing:** `generate({ kind: 'item', shape })` draws from a shape's model when there is one. `trained: false` forces the hand-written drawing, `model` draws from a given model, and `recipe.trained` records which model was used.
+  - **Exports:** `learnItemModel`, `drawFromModel`, `scoreModel`, `modelHash`, `LEARN_FORMAT` and `TRAINED_ITEMS`. `scripts/lib/png-read.mjs` reads PNGs without dependencies.
+  - **Tests:** synthetic pictures only. They check the PNG round trip, the provenance refusals, left-out pictures, that an empty folder changes nothing, the leave-one-out silhouette overlap, recolouring of the main part while the second part keeps its colour, order independence, and that training twice writes the same bytes.
+- Once pictures are trained, trained shapes draw differently from the hand-written ones: raise `ITEM_ART_ENGINE_VERSION` and accept the moved goldens.
+- **Later:** the same for blocks (`training/blocks/<material>/`), plants and skins, and MSM's "My style" feeding the same model format.
+
 ## @blockloom/core 1.16.0 (tag `core-v1.16.0`)
 
 Item art goes to **1.2.0**.

@@ -7,6 +7,9 @@
  */
 export const ITEM_ART_ENGINE_VERSION = '1.2.0';
 
+import { drawFromModel, modelHash } from './learn.js';
+import { TRAINED_ITEMS } from './trained/index.js';
+
 const N = 16;
 const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 
@@ -886,9 +889,17 @@ export function generateItemPicture(options = {}) {
   const main = palette ? palette.map(hexToRgb) : itemRamp(colour);
   const secondColour = normalizeHex(options.secondColor ?? options.secondColour) || kind.second || darker(colour);
   const second = itemRamp(secondColour);
-  const canvas = createCanvas();
-  DRAW[kind.id](canvas, { main, second, handle: itemRamp(HANDLE), seed, state });
-  const native = render(canvas, seed);
+  // A trained model of this shape (or one passed in) draws it, unless asked not to.
+  const model = options.trained === false || state ? null
+    : options.model && typeof options.model === 'object' ? options.model : TRAINED_ITEMS[kind.id] || null;
+  let native;
+  if (model) {
+    native = drawFromModel(model, { colour: normalizeHex(options.colour ?? options.color) || material?.colour || model.colour, seed });
+  } else {
+    const canvas = createCanvas();
+    DRAW[kind.id](canvas, { main, second, handle: itemRamp(HANDLE), seed, state });
+    native = render(canvas, seed);
+  }
   const scale = size / N;
   const rgba = new Uint8ClampedArray(size * size * 4);
   for (let y = 0; y < size; y++) {
@@ -909,6 +920,7 @@ export function generateItemPicture(options = {}) {
       colour: palette ? null : colour,
       secondColor: secondColour,
       palette,
+      trained: model ? { hash: modelHash(model), examples: model.examples } : null,
       seed,
       size,
       engineVersion: ITEM_ART_ENGINE_VERSION,

@@ -32,6 +32,8 @@ const ASSETS = [
   './core/masks.js',
   './core/icons.js',
   './core/paintings.js',
+  './core/learn.js',
+  './core/trained/index.js',
   './js/anypack.js',
   './js/ai.js',
   './js/finisher.js',
