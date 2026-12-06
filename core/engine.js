@@ -336,13 +336,13 @@ function copperPalettes(material, tint) {
    * off does not read as a speckle. */
   const metalSteps = stage === 0 ? 5 : stage >= 3 ? 3 : 4;
   const patinaSteps = stage >= 3 ? 4 : 3;
-  const metal = buildPalette(metalBase, { ...tint, count: metalSteps, spread: 0.09 * (metalSteps - 1) });
+  const metal = buildPalette(metalBase, { ...tint, count: metalSteps, spread: 0.11 * (metalSteps - 1) });
   const patina = buildPalette(stage >= 3 ? material.base : COPPER_PATINA, {
     ...tint,
     satTarget: tint.satTarget == null ? null : tint.satTarget * 0.8,
     light: (tint.light || 0) + (tint.hueTarget == null ? 0 : 0.06),
     count: patinaSteps,
-    spread: 0.08 * (patinaSteps - 1),
+    spread: 0.14 * (patinaSteps - 1),
   });
   return { metal, patina };
 }
@@ -812,8 +812,24 @@ function oreInside(style, ax, ay, r, grow = 0) {
   return ax * ax + ay * ay <= R * R + 0.4;
 }
 
-function paintOre(buf, ctx, accent) {
+/* Moves any accent step whose OKLab lightness is within `gap` of the host's middle shade away
+ * from it (lighter or darker, whichever is nearer), keeping its hue and chroma, so a vein
+ * always reads against its rock. */
+function contrastAccent(accent, host, gap = 0.17) {
+  const [hostL] = rgbToOklab(host);
+  return accent.map((rgb) => {
+    const [L, a, b] = rgbToOklab(rgb);
+    if (Math.abs(L - hostL) >= gap) return rgb;
+    const up = hostL + gap <= 0.96;
+    const down = hostL - gap >= 0.12;
+    const target = (L >= hostL && up) || !down ? hostL + gap : hostL - gap;
+    return oklchToRgb(clamp(target, 0.05, 0.97), Math.hypot(a, b), Math.atan2(b, a));
+  });
+}
+
+function paintOre(buf, ctx, oreAccent) {
   const size = ctx.size;
+  const accent = contrastAccent(oreAccent, ctx.palette[Math.floor(ctx.palette.length / 2)]);
   const style = ORE_STYLE[ctx.material.ore] || ORE_STYLE.gold;
   const random = mulberry32(ctx.seed + 800);
   const blobs = [];

@@ -213,3 +213,39 @@ test('depth, dither and clutter override the finish one by one (U4)', () => {
   assert.equal(generate({ ...base, depth: 9 }).recipe.depth, 3);
   assert.equal(generate(base).recipe.depth, null);
 });
+
+test('MSM acceptance numbers: tinted log side, cut-out leaves, deepslate veins (U18, U20, U3)', async () => {
+  const { colourCount, valueCheck, toLab } = await import('./quality.mjs');
+  const finishes = ['rugged', 'balanced', 'smooth'];
+  for (let seed = 1; seed <= 4; seed++) {
+    for (const finish of finishes) {
+      const log = generate({ recipe: { materialId: 'oak_log' }, tint: '#8fd3ff', seed, finish });
+      assert.ok(colourCount(log) >= 5, `oak_log Frost ${seed}/${finish}: ${colourCount(log)} colours`);
+      assert.ok(valueCheck(log).spread >= 0.09, `oak_log Frost ${seed}/${finish}: spread`);
+      const leaves = toLab(generate({ recipe: { materialId: 'leaves_cutout' }, seed, finish }));
+      assert.ok(leaves.opaqueCount / 256 >= 0.6, `leaves_cutout ${seed}/${finish}: ${leaves.opaqueCount} opaque`);
+    }
+  }
+  for (const material of listMaterials().filter((item) => item.host === 'deepslate')) {
+    for (const tint of [undefined, '#c41c34', '#8fd3ff', '#4c8a2c', '#de9420']) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const options = { seed, ...(tint ? { tint } : {}) };
+        const ore = toLab(generate({ ...options, recipe: { materialId: material.id } }));
+        const rock = toLab(generate({ ...options, recipe: { materialId: 'deepslate' } }));
+        let body = 0;
+        for (let i = 0; i < 256; i++) body += rock.lab[i * 3];
+        body /= 256;
+        let strongest = 0;
+        for (let i = 0; i < 256; i++) {
+          if (Math.abs(ore.lab[i * 3] - rock.lab[i * 3]) > 1e-9) strongest = Math.max(strongest, Math.abs(ore.lab[i * 3] - body));
+        }
+        assert.ok(strongest >= 0.15, `${material.id} ${tint} ${seed}: vein lightness ${strongest.toFixed(3)}`);
+      }
+    }
+  }
+});
+
+test('every material says whether it tiles (U6)', () => {
+  for (const material of listMaterials()) assert.ok(['both', 'horizontal'].includes(material.tiles), material.id);
+  assert.equal(listMaterials().find((material) => material.id === 'grass_block').tiles, 'horizontal');
+});

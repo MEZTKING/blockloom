@@ -40,6 +40,8 @@ export interface MaterialRecipe {
   dirt?: string;
   /** 'deepslate' for the deepslate ores. */
   host?: string;
+  /** Whether the faces repeat seamlessly: 'both' axes, or 'horizontal' only (a grass side). */
+  tiles: 'both' | 'horizontal' | 'none';
   keywords: string[];
 }
 

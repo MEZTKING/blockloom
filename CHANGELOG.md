@@ -19,10 +19,10 @@ Measured with MSM's checks (worst over own colours, Ruby, Frost, Moss and Amber,
 
 | face | colours | spread | seam (worst picture) | speckle | tint error ° | pixels seen |
 |---|---|---|---|---|---|---|
-| copper_block | 19–96 → 4–5 | 0.04 → 0.17 | 0.37 → 0.54 | 0.02 → 0.07 | 8.7 → 0.5 | |
-| exposed_copper | 21–100 → 6–7 | 0.03 → 0.13 | 0.39 → 0.56 | 0.02 → 0.05 | 22.8 → 0.7 | |
-| weathered_copper | 11–98 → 5–7 | 0.03 → 0.09 | 0.40 → 0.82 | 0.02 → 0.06 | 41.5 → 0.8 | |
-| oxidized_copper | 8–57 → 4–7 | 0.03 → 0.10 | 0.41 → 0.67 | 0.02 → 0.02 | 73.3 → 1.1 | |
+| copper_block | 19–96 → 4–5 | 0.04 → 0.19 | 0.37 → 0.54 | 0.02 → 0.07 | 8.7 → 0.5 | |
+| exposed_copper | 21–100 → 6–7 | 0.03 → 0.17 | 0.39 → 0.56 | 0.02 → 0.05 | 22.8 → 0.7 | |
+| weathered_copper | 11–98 → 5–7 | 0.03 → 0.17 | 0.40 → 0.82 | 0.02 → 0.06 | 41.5 → 0.8 | |
+| oxidized_copper | 8–57 → 4–7 | 0.03 → 0.16 | 0.41 → 0.67 | 0.02 → 0.02 | 73.3 → 1.1 | |
 | oak_log | 3–5 → 6–8 | 0.04 → 0.19 | 0.75 → 0.36 | 0.00 → 0.01 | 9.1 → 0.9 | |
 | leaves_cutout | 5–8 → 5–8 | 0.11 → 0.11 | 0.75 → 0.56 | 0.09 → 0.04 | 3.9 → 0.2 | 93 → 171 |
 | stone | 4–7 → 6–8 | 0.09 → 0.15 | 0.64 → 0.72 | 0.04 → 0.01 | 4.8 → 0.4 | |
@@ -38,7 +38,7 @@ The seam column is the worst single picture. For a face with sparse, strong feat
 - **oak_log side:** wandering vertical bark ridges with dark crevices and lit edges.
 - **Stone, dirt, sand, grass top and gravel** each have their own structure, so they stay apart in a tint: chiselled dashes, crumbly clods with paired crumbs, diagonal ripples, blade strokes, and outlined pebbles.
 - **Ores:** veins are lit in zones instead of a per-pixel checker. Veins of radius two or more cast an unbroken dark shadow on the lower right, so they read on light and cold-tinted rock. Ore speckle is lower than before for every ore (gold 0.15 → 0.09, lapis 0.19 → 0.16).
-- **Flecks** take the accent step that stands out from the rock under them, so they stay visible on cold tints.
+- **Flecks** take the accent step that stands out from the rock under them, so they stay visible on cold tints. Ore vein steps closer than 0.17 OKLab lightness to the rock's middle shade are moved away from it, so every deepslate ore vein differs from its body by at least 0.15 in every theme colour.
 - **Phase:** cell lattices sit half a cell off, and bricks, planks and prismarine half a unit off, so the tile edge runs through features. The repeat looks the same.
 
 ### Added
@@ -46,6 +46,7 @@ The seam column is the worst single picture. For a face with sparse, strong feat
 - **`palette` (U2):** two to eight `#rrggbb` colours, darkest first, used by every renderer as its ramp.
 - **Deepslate ores (U3):** `deepslate_gold_ore`, `deepslate_diamond_ore`, `deepslate_redstone_ore`, `deepslate_emerald_ore`, `deepslate_copper_ore` and `deepslate_lapis_ore` (`host: 'deepslate'`), with prompt words and resource-pack paths. That makes 96 materials.
 - **`depth`, `dither` and `clutter` (U4):** each from 0 to 3, each replacing that part of the finish.
+- **`tiles` on every material (U6):** `'both'` (every material but one) or `'horizontal'` (`grass_block`, whose side has grass above soil). The tiling test checks each material against its flag.
 - **Tiling test (U6):** `tests/tiling.test.mjs` covers every material, face and finish. `tests/quality.mjs` holds the OKLab checks.
 - **Item pictures:** `generateItemPicture()`, `listItemArtKinds()`, `listItemArtMaterials()`, `itemRamp()` and `ITEM_ART_ENGINE_VERSION` (1.0.0). It draws 17 kinds of clean-room 16×16 item, pinned by `core/itemart-golden.json`.
 - **Exports:** `promptColorFromTint(hex, materialId)` and `GREY_TINT_SATURATION`. Types for all of the above are in `index.d.ts`.
@@ -53,7 +54,7 @@ The seam column is the worst single picture. For a face with sparse, strong feat
 
 ### Goldens
 
-`core/golden.json` (engine 2.0.0, seed 20261124) has 25 cases, 5 of them new: tinted stone, tinted oak planks top, deepslate diamond ore, palette cobblestone, and oak planks with depth 1.6, dither 0 and clutter 2.
+`core/golden.json` (engine 2.0.0, seed 20261124) has 26 cases, 6 of them new: tinted stone, tinted oak planks top, oak log side with a Frost tint, deepslate diamond ore, palette cobblestone, and oak planks with depth 1.6, dither 0 and clutter 2.
 
 Of the 20 cases from engine 1.0.0, 18 moved:
 

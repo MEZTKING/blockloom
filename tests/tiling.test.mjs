@@ -88,8 +88,9 @@ test('every material tiles seamlessly on every face and finish (U6)', () => {
           'alpha columns': wrapExcess(profile.alphaColumns),
           'alpha rows': wrapExcess(profile.alphaRows),
         };
-        // A grass side has grass above and dirt below by design: it repeats side by side only.
-        if (material.type === 'grass' && face === 'side') {
+        assert.ok(['both', 'horizontal'].includes(material.tiles), material.id);
+        // A material flagged 'horizontal' repeats side by side only on its side face.
+        if (material.tiles === 'horizontal' && face === 'side') {
           delete checks.rows;
           delete checks['alpha rows'];
         }

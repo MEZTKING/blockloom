@@ -106,7 +106,13 @@ const FAMILY_MATERIALS = [
   { id: 'leaves_cutout', name: 'Cutout Leaves', group: 'Wood', base: '#4f833d', type: 'leaves_cutout', keywords: ['cutout leaves', 'transparent leaves', 'leaves cutout', 'leaf cutout'] },
 ];
 
-export const MATERIALS = [...BASE_MATERIALS, ...DEEPSLATE_ORES, ...FAMILY_MATERIALS, ...colorVariants];
+/* U6: whether a material's faces are meant to repeat. 'both' tiles on both axes on every face
+ * and finish (tests/tiling.test.mjs checks it); 'horizontal' repeats side by side only: a
+ * grass block's side has grass above soil by design (its top and bottom tile both ways). */
+const TILES = { grass_block: 'horizontal' };
+
+export const MATERIALS = [...BASE_MATERIALS, ...DEEPSLATE_ORES, ...FAMILY_MATERIALS, ...colorVariants]
+  .map((material) => ({ ...material, tiles: TILES[material.id] || 'both' }));
 const MATERIAL_BY_ID = new Map(MATERIALS.map((material) => [material.id, material]));
 export const getMaterial = (id) => MATERIAL_BY_ID.get(id) || MATERIALS[1];
 
