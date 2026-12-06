@@ -587,7 +587,8 @@ function renderDirt(ctx) {
   const mottle = fbm(ctx.u, ctx.v, 4, 4, ctx.seed + 90, 3, 0.55);
   let t = 0.46 + (mottle - 0.5) * 0.55 + (hash2(cell.id, 9, ctx.seed) - 0.5) * 0.2 - (cell.dx + cell.dy) * 0.16;
   if (cell.edge < 0.1) t -= 0.12;
-  const crumb = hash2(ctx.x, ctx.y, ctx.seed + 7);
+  // Crumbs and pits come in pairs of pixels, so they read as grains rather than speckle.
+  const crumb = hash2(Math.floor(ctx.x / 2), ctx.y, ctx.seed + 7);
   if (crumb > 1 - 0.05 * ctx.clutter) t += 0.2;
   else if (crumb < 0.05 * ctx.clutter) t -= 0.22;
   return pick(ctx, ctx.palette, tune(ctx, t));
@@ -822,15 +823,17 @@ function paintOre(buf, ctx, accent) {
     const r = Math.max(1, Math.round(size * style.radius * (0.7 + random() * 0.6)));
     blobs.push({ cx, cy, r, seed: Math.floor(random() * 1e6) });
   }
-  /* Each vein sits in a one-pixel rim of the host's darkest shade, so it stays visible however
-   * light or cold the rock is tinted. The rim goes down first and the veins over it. */
+  /* A vein of radius two or more casts an unbroken one-pixel shadow along its lower right, in
+   * a darkened shade of the host, so it stays visible however light or cold the rock is
+   * tinted. The shadow goes down first and the veins over it. */
   const rim = mixRgb(ctx.palette[0], [22, 20, 26], 0.45);
   for (const { cx, cy, r } of blobs) {
+    if (r < 2) continue;
     for (let oy = -r - 1; oy <= r + 1; oy++) {
       for (let ox = -r - 1; ox <= r + 1; ox++) {
+        if (ox + oy < 1) continue;
         if (!oreInside(style, Math.abs(ox), Math.abs(oy), r, 1)) continue;
         if (oreInside(style, Math.abs(ox), Math.abs(oy), r)) continue;
-        if (hash2(ox, oy, ctx.seed + 812) < 0.35) continue;
         put(buf, size, mod(cx + ox, size), mod(cy + oy, size), rim);
       }
     }
@@ -844,9 +847,11 @@ function paintOre(buf, ctx, accent) {
         if (!oreInside(style, ax, ay, r)) continue;
         const x = mod(cx + ox, size);
         const y = mod(cy + oy, size);
-        const edge = ax + ay >= r - 0.4 || Math.abs(ax - ay) >= r - 0.4;
-        let color = edge ? accent[0] : accent[Math.min(accent.length - 1, 2 + ((ox + oy + 8) % 3))];
-        if (ox <= -1 && oy <= -1) color = accent[accent.length - 1];
+        /* Lit from the top left in zones (light, middle, shade) rather than a per-pixel
+         * checker, so a vein reads as one lump instead of speckle. */
+        const lean = ox + oy;
+        const top = accent.length - 1;
+        const color = lean <= -1 ? accent[top] : lean <= 0 ? accent[top - 1] : lean <= 1 ? accent[top - 2] : accent[1];
         put(buf, size, x, y, color);
       }
     }
@@ -858,8 +863,8 @@ function paintOre(buf, ctx, accent) {
   }
 }
 
-/* Recolours a pixel unlike all four neighbours (wrapping, so tiling holds) to the colour three
- * or four of them share: short ramps then read as surfaces rather than salt and pepper. */
+/* Recolours a pixel unlike all four neighbours (wrapping, so tiling holds) to the colour most of
+ * them share (the nearest one on a tie): short ramps then read as surfaces, not salt and pepper. */
 function despeckle(buf, size) {
   const source = buf.slice();
   const key = (x, y) => {
@@ -873,9 +878,12 @@ function despeckle(buf, size) {
       if (around.includes(own)) continue;
       const counts = new Map();
       for (const k of around) counts.set(k, (counts.get(k) || 0) + 1);
+      const distance = (k) => Math.abs(((k >> 16) & 255) - ((own >> 16) & 255))
+        + Math.abs(((k >> 8) & 255) - ((own >> 8) & 255)) + Math.abs((k & 255) - (own & 255));
       let best = null;
-      for (const [k, n] of counts) if (n >= 3) best = k;
-      if (best === null) continue;
+      for (const [k, n] of counts) {
+        if (best === null || n > counts.get(best) || (n === counts.get(best) && distance(k) < distance(best))) best = k;
+      }
       const i = (y * size + x) * 4;
       buf[i] = (best >> 16) & 255;
       buf[i + 1] = (best >> 8) & 255;

@@ -3,9 +3,29 @@ export type Finish = 'rugged' | 'balanced' | 'smooth';
 
 export interface PromptColor {
   name?: string;
+  /** Hue in degrees. */
   hue: number;
+  /** Saturation 0..1. Under GREY_TINT_SATURATION the colour only darkens or lightens. */
   sat: number;
+  /** Lightness offset from the material's own base lightness (-1..1). */
   light?: number;
+  /** The #rrggbb this colour was resolved from, when it came from `tint`. */
+  tint?: string;
+}
+
+/** Two to eight #rrggbb colours, darkest first. */
+export type Palette = string[];
+
+/** The options shared by a recipe object and GenerateOptions. */
+export interface LookOptions {
+  /** An absolute #rrggbb colour the ramp is moved to. */
+  tint?: string;
+  /** A person's own ramp (U2): replaces the material's ramp. */
+  palette?: Palette;
+  /** Finish parts (U4), 0..3, each replacing the finish's own value. */
+  depth?: number;
+  dither?: number;
+  clutter?: number;
 }
 
 export interface MaterialRecipe {
@@ -18,6 +38,8 @@ export interface MaterialRecipe {
   ore?: string;
   stage?: number;
   dirt?: string;
+  /** 'deepslate' for the deepslate ores. */
+  host?: string;
   keywords: string[];
 }
 
@@ -36,12 +58,16 @@ export interface ResolvedRecipe {
   grain: number;
   contrast: number;
   hue: number;
+  palette: Palette | null;
+  depth: number | null;
+  dither: number | null;
+  clutter: number | null;
   engineVersion: string;
 }
 
-export interface GenerateOptions {
+export interface GenerateOptions extends LookOptions {
   prompt?: string;
-  recipe?: MaterialRecipe | string | {
+  recipe?: MaterialRecipe | string | (LookOptions & {
     id?: string;
     materialId?: string;
     modifiers?: string[];
@@ -55,7 +81,7 @@ export interface GenerateOptions {
     grain?: number;
     contrast?: number;
     hue?: number;
-  };
+  });
   materialId?: string;
   material?: string;
   seed?: number;
@@ -110,6 +136,10 @@ export interface FinishInfo {
 }
 
 export const ENGINE_VERSION: string;
+/** Below this promptColor saturation a tint only darkens or lightens (U5). */
+export const GREY_TINT_SATURATION: number;
+/** The promptColor generate({ tint }) resolves for a material. */
+export function promptColorFromTint(hex: string, materialId: string): PromptColor | null;
 export const MATERIALS: MaterialRecipe[];
 export const MATERIAL_GROUPS: string[];
 export const MODIFIERS: Modifier[];
@@ -250,3 +280,39 @@ export function generateItemThemeSheet(options?: { themeId?: string; seed?: numb
 export function listItemThemes(): ItemTheme[];
 export const ITEM_THEMES: ItemTheme[];
 export const ITEM_THEME_ENGINE_VERSION: string;
+
+export type ItemArtKindId =
+  | 'ingot' | 'gem' | 'nugget' | 'dust' | 'shard'
+  | 'sword' | 'dagger' | 'pickaxe' | 'axe' | 'shovel' | 'hoe'
+  | 'fruit' | 'bread' | 'meat' | 'cookie'
+  | 'potion' | 'bottle';
+export interface ItemArtKind { id: ItemArtKindId; name: string; family: 'material' | 'weapon' | 'tool' | 'food' | 'bottle'; colour: string; }
+export interface ItemArtMaterial { id: string; name: string; colour: string; }
+export interface ItemArtRecipe {
+  kind: ItemArtKindId;
+  family: ItemArtKind['family'];
+  material: string | null;
+  colour: string | null;
+  palette: Palette | null;
+  seed: number;
+  size: 16 | 32 | 64;
+  engineVersion: string;
+}
+export interface GeneratedItemPicture { width: number; height: number; rgba: Uint8ClampedArray; recipe: ItemArtRecipe; version: string; }
+/** A deterministic 16 x 16 item picture (32 and 64 are whole-pixel scales). Colour: palette, else colour, else material, else the kind's own. */
+export function generateItemPicture(options?: {
+  kind?: ItemArtKindId;
+  material?: string;
+  colour?: string;
+  color?: string;
+  palette?: Palette;
+  seed?: number;
+  size?: 16 | 32 | 64;
+}): GeneratedItemPicture;
+/** The six-step OKLab ramp item pictures shade a colour with. */
+export function itemRamp(hex: string, steps?: number): number[][];
+export function listItemArtKinds(): ItemArtKind[];
+export function listItemArtMaterials(): ItemArtMaterial[];
+export const ITEM_ART_KINDS: ItemArtKind[];
+export const ITEM_ART_MATERIALS: ItemArtMaterial[];
+export const ITEM_ART_ENGINE_VERSION: string;

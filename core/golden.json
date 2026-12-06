@@ -8,7 +8,7 @@
     { "prompt": "frosted oak planks", "face": "side", "size": 32, "hash": "d4745039131ada886bf7da38702d78674d52237417b1b14c2692a941f96a70ab" },
     { "prompt": "ancient gilded stone", "face": "top", "size": 16, "hash": "492f10f1eabb737e570d4caaaf62c892088ef782b0c487957fa1c633d3fc6c36" },
     { "prompt": "red stained glass", "face": "side", "size": 16, "hash": "fdc9e88d1684285b5400ffdb1f761a9803391fb76727ef582083d7917542a88c" },
-    { "prompt": "oxidized copper block", "face": "side", "size": 16, "hash": "7721fc33825f9da147c75f2dbe396c215777fa4f095195c50b16e2241d570061" },
+    { "prompt": "oxidized copper block", "face": "side", "size": 16, "hash": "08b1de62fea630ff9799a6eddf9ac09b7edb2f577e1036c331b498d91e521ac0" },
     { "prompt": "cutout leaves", "face": "side", "size": 16, "hash": "3db2c3d773353163196ea7392317d17a50e7fabf72681d15909e3fc61bbc1519" },
     { "prompt": "iron block", "face": "top", "size": 32, "hash": "723d66e3e1668bbccfe3b21a68cda9f9ecf03551368af73a5eac2911a5e563ea" },
     { "prompt": "blue concrete", "face": "side", "size": 16, "hash": "f5cfe636d7add74a9741d6b0829d001a897660acfa6804164edb7d22998b9a62" },
@@ -16,7 +16,7 @@
     { "prompt": "rugged sand", "face": "side", "size": 16, "hash": "61cebddb8642949365fb3e44e72f5b9f0d72bc0fea080d09e763d1e5ca7912e3" },
     { "prompt": "smooth snow", "face": "side", "size": 32, "hash": "f454bb809c59fb1e94e64714cabcbc8b4a7a0f423c4b048172e7ad41027d8f0f" },
     { "prompt": "ice", "face": "side", "size": 16, "hash": "30cb869d818fb29e8e4486a26c43c24ca65b753a7adf3a9fa21440c7839f932d" },
-    { "prompt": "gold ore", "face": "side", "size": 16, "hash": "e3095f38d32a3f8c173429bd896a9ca86f14c73abb858ac7ca782f994322ee18" },
+    { "prompt": "gold ore", "face": "side", "size": 16, "hash": "abbaeb597c7f4d55280fa8a48e21c5fcaffbc57a59c70e02a8edbb2193b7fb36" },
     { "prompt": "diamond block", "face": "side", "size": 16, "hash": "0347ad2f68fba5a14ea23ad1c1ad6ccf5b8e2d01df970bc34fe400ccdfb1ad70" },
     { "prompt": "white wool", "face": "side", "size": 16, "hash": "150678c1674627960ef34a6c2cb3d8951a61054920eaee57f1bc7f8d04290217" },
     { "prompt": "grass block", "face": "top", "size": 16, "hash": "b9c07a6f298854bf9e9a8f1654f3358d03e9c8ce0171731a04af6d7ae5ffff37" },
@@ -25,7 +25,7 @@
     { "prompt": "prismarine", "face": "side", "size": 16, "hash": "9a95ea16b2dd4df0cbb98069a12e9525ead6a4b57862bdfa9ee1cf77ceecaff2" },
     { "prompt": "stone", "face": "side", "size": 16, "tint": "#4b8fe8", "hash": "1f67a42d2819b405d07051eb61d7a6d97978bc3c076b3fd33e1ef2bb41c77152" },
     { "prompt": "oak planks", "face": "top", "size": 16, "tint": "#c41c34", "hash": "003d3816ae10260cf91672732be7b7957d1b79c91eb72a5260eedf8fb6f233f1" },
-    { "prompt": "deepslate diamond ore", "face": "side", "size": 16, "hash": "1d0658108651de8bafa9a4c50a91fa659525cc8e2cc4fb661d1c8240194d0311" },
+    { "prompt": "deepslate diamond ore", "face": "side", "size": 16, "hash": "99d21c085aef94a62eac9bb475ce715f99452c474b605b97f11c4ab9c6a2ae12" },
     { "prompt": "cobblestone", "face": "side", "size": 16, "palette": ["#1b2a3a", "#2f5d62", "#5e8b7e", "#a7c4bc", "#dfeeea"], "hash": "06f60b6d7eddff3fa482beacd0f70bb2868c70fcda7bb0920d04bff4e11dc55f" },
     { "prompt": "oak planks", "face": "side", "size": 16, "depth": 1.6, "dither": 0, "clutter": 2, "hash": "3ac3247ae078a931a6f964dc707e93aa5627d51fdc8b240dd18da3c3c0c8c28e" }
   ]
