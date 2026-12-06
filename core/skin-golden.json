@@ -21,6 +21,8 @@
     { "layout": "wolf_armor_layer", "colour": "#7a5a8a", "hash": "0fe8b826661372fac23172e9b74207ed2c3830db603d62bf994bfe39074305aa" },
     { "layout": "villager_robe", "colour": "#6a4a8a", "accent": "#e0c040", "hash": "2c5fae9b3ccfbc733db9c0ff21a500dbda4960f2d05201aa59ee3471c65edfbb" },
     { "layout": "boat_layer", "colour": "#a0763f", "hash": "69398535b71054ad54754ccb4380da9a05379240fba49bb5cbbde1768f531343" },
-    { "layout": "chest_boat_layer", "colour": "#6a4a2a", "hash": "e8c37910a4325a48b0d3d3de225cef224a9651f43c12b67fa323860e616a7400" }
+    { "layout": "chest_boat_layer", "colour": "#6a4a2a", "hash": "e8c37910a4325a48b0d3d3de225cef224a9651f43c12b67fa323860e616a7400" },
+    { "layout": "humanoid", "coat": "smooth", "colour": "#c8a080", "face": true, "hash": "67c2ac83146c015942eb2dd7401c1aa2341f2d2abb498d2233fd0c822b7badf4" },
+    { "layout": "quadruped", "coat": "fur", "colour": "#e0a0a8", "accent": "#f0c0c8", "face": true, "eyeColour": "#2a2a34", "hash": "3ff6c24867acd9d00e8850ef936fcf832c8b50dd0f08dac63cc47dd9cf2a0734" }
   ]
 }

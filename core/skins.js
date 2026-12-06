@@ -329,13 +329,65 @@ export function generateSkin(options = {}) {
     });
   }
 
+  /* An optional face on the head box's front: eyes, and a mouth or a snout. Off by default. */
+  let face = null;
+  if (options.face && boxes.length) {
+    face = options.face === 'mouth' || options.face === 'snout'
+      ? options.face
+      : options.layout === 'quadruped' || options.layout === 'horse_armor_layer' || options.layout === 'wolf_armor_layer' ? 'snout' : 'mouth';
+    const head = boxes.find((box) => box.name === 'head') || boxes[0];
+    const front = boxFaces(head).find((f) => f.face === 'front');
+    drawFace(rgba, width, height, front, face, {
+      eye: normalizeHex(options.eyeColour ?? options.eyeColor) || '#2a2a34',
+      main,
+      accent,
+    });
+  }
+
   return {
     width,
     height,
     rgba,
-    recipe: { layout: layout ? options.layout : null, boxes, coat, colour, accent: accentHex, seed, width, height, engineVersion: SKIN_ENGINE_VERSION },
+    recipe: { layout: layout ? options.layout : null, boxes, coat, colour, accent: accentHex, face, eyeColour: face ? normalizeHex(options.eyeColour ?? options.eyeColor) || '#2a2a34' : null, seed, width, height, engineVersion: SKIN_ENGINE_VERSION },
     version: SKIN_ENGINE_VERSION,
   };
+}
+
+/* Eyes two-thirds up the face, each a white and a pupil looking inwards; a mouth one row
+ * below the middle, or a snout of the accent across the lower face with two nostrils. Sizes
+ * follow the face, so a 6-wide head and an 8-wide head both get a face that fits. */
+function drawFace(rgba, width, height, front, kind, { eye, main, accent }) {
+  const set = (x, y, rgb) => {
+    const px = front.x0 + x, py = front.y0 + y;
+    if (px < 0 || py < 0 || px >= width || py >= height || x < 0 || y < 0 || x >= front.fw || y >= front.fh) return;
+    rgba.set([...rgb, 255], (py * width + px) * 4);
+  };
+  const w = front.fw, h = front.fh;
+  const eyeRow = kind === 'snout' ? Math.max(1, Math.round(h * 0.3)) : Math.max(1, Math.round(h * 0.5) - 1);
+  const inset = Math.max(1, Math.round(w * 0.15));
+  const white = [236, 236, 228];
+  const pupil = hexToRgb(eye);
+  if (w >= 4) {
+    set(inset, eyeRow, white);
+    set(inset + 1, eyeRow, pupil);
+    set(w - 1 - inset - 1, eyeRow, pupil);
+    set(w - 1 - inset, eyeRow, white);
+  } else {
+    set(0, eyeRow, pupil);
+    set(w - 1, eyeRow, pupil);
+  }
+  if (kind === 'snout') {
+    const top = Math.min(h - 2, eyeRow + 2);
+    const left = Math.max(0, Math.round(w * 0.25));
+    const right = Math.min(w - 1, w - 1 - Math.round(w * 0.25));
+    for (let y = top; y < h; y++) for (let x = left; x <= right; x++) set(x, y, accent[y === top ? 3 : 2]);
+    set(left + 1, top + 1, accent[0]);
+    set(right - 1, top + 1, accent[0]);
+  } else {
+    const row = Math.min(h - 1, eyeRow + Math.max(2, Math.round(h * 0.3)));
+    const half = Math.max(1, Math.round(w * 0.15));
+    for (let x = Math.floor(w / 2) - half; x < Math.ceil(w / 2) + half; x++) set(x, row, main[0]);
+  }
 }
 
 /** Where each face of a box sits on the sheet: { face, x, y, w, h }[] (top, bottom, east, front, west, back). */

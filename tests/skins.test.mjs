@@ -96,3 +96,27 @@ test('skin layouts place every face inside the sheet', () => {
     }
   }
 });
+
+test('an optional face goes on the head front: eyes, and a mouth or a snout', () => {
+  for (const [layout, kind] of [['humanoid', 'mouth'], ['quadruped', 'snout']]) {
+    const plain = generateSkin({ layout, colour: '#c8a080', seed: 2 });
+    const faced = generateSkin({ layout, colour: '#c8a080', seed: 2, face: true, eyeColour: '#c03030' });
+    assert.equal(plain.recipe.face, null);
+    assert.equal(faced.recipe.face, kind);
+    const head = SKIN_LAYOUTS[layout].boxes.find((box) => box.name === 'head');
+    const front = skinFaces(head).find((f) => f.face === 'front');
+    let changed = 0;
+    let pupils = 0;
+    for (let i = 0; i < plain.rgba.length; i += 4) {
+      const px = (i / 4) % plain.width;
+      const py = Math.floor(i / 4 / plain.width);
+      const differs = [0, 1, 2, 3].some((k) => plain.rgba[i + k] !== faced.rgba[i + k]);
+      if (!differs) continue;
+      changed += 1;
+      assert.ok(px >= front.x && py >= front.y && px < front.x + front.w && py < front.y + front.h, `${layout}: face pixel outside the head front`);
+      if (faced.rgba[i] === 0xc0 && faced.rgba[i + 1] === 0x30 && faced.rgba[i + 2] === 0x30) pupils += 1;
+    }
+    assert.ok(changed >= 5, `${layout}: ${changed}`);
+    assert.equal(pupils, 2, `${layout}: two pupils in the eye colour`);
+  }
+});

@@ -17,6 +17,7 @@ These follow MSM's look at every shape at 8×:
 
 ### Added
 
+- **Skin faces:** `generateSkin({ face, eyeColour })` puts eyes on the head box's front, plus a mouth or a snout with nostrils on animal layouts. It's off by default, so no skin golden moved. There are 2 new skin goldens and a test that the face stays on the head front.
 - **U14 parity faces:** `bed_top`, `bed_side`, `bed_foot`, `cake_top`, `cake_side`, `cake_inner`, `cake_bottom`, `sign_board`, `sign_post`, `worktable_front` and `barrel_front`, drawn from the material's own ramp. Where the shape doesn't fill the block, the rest is see-through. There are 6 new block goldens; no golden moved.
 
 ## @blockloom/core 1.15.0 (tag `core-v1.15.0`)

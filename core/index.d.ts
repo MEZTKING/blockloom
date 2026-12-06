@@ -376,6 +376,8 @@ export interface SkinRecipe {
   coat: SkinCoat;
   colour: string;
   accent: string | null;
+  face: 'mouth' | 'snout' | null;
+  eyeColour: string | null;
   seed: number;
   width: number;
   height: number;
@@ -393,6 +395,10 @@ export function generateSkin(options?: {
   color?: string;
   /** Belly (fur, smooth) or spots (scales, stone); defaults to a darker shade of the colour. */
   accent?: string;
+  /** A face on the head box's front: true (a mouth, or a snout on animal layouts), 'mouth' or 'snout'. Off by default. */
+  face?: boolean | 'mouth' | 'snout';
+  eyeColour?: string;
+  eyeColor?: string;
   seed?: number;
 }): GeneratedSkin;
 /** Where each face of a box sits on the sheet. */

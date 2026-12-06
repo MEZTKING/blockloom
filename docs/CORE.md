@@ -225,7 +225,8 @@ generateSkin({ width: 64, height: 32, coat: 'smooth', colour: '#c8a080' }); // a
 - Every face pixel is mapped to a point on the box in 3D and the coat is drawn from that point, so neighbouring faces agree when the box is folded. Pixels outside every face stay see-through. Tops are lit, bottoms shaded.
 - `SKIN_LAYOUTS.humanoid` (64×64) and `SKIN_LAYOUTS.quadruped` (64×32) are ready-made layouts. Leave out `boxes` and `layout` to paint the whole sheet evenly (for variants of any width and height).
 - Worn layers (U10) and villager and boat sheets (U12) are named layouts with their own default coat: `armor_layer_1` and `armor_layer_2` (64×32, `metal`), `horse_armor_layer` (64×64) and `wolf_armor_layer` (64×32, `metal`), `villager_robe` (64×64, `cloth`: the body and coat boxes), and `boat_layer` (128×64) and `chest_boat_layer` (128×128), wood all over (`planks`). `metal` draws plates with a lit rim and rivets and puts `accent` on each box's bottom edge as trim; `cloth` draws a weave with folds and puts `accent` on the hem.
-- `SKIN_ENGINE_VERSION = 1.0.0`; `core/skin-golden.json` pins 19 cases.
+- `face: true` puts eyes (a white and a pupil in `eyeColour`) on the front of the `head` box (or the first box), and a mouth, or on animal layouts a snout of the accent with two nostrils; `face: 'mouth'` or `'snout'` picks one. Off by default, so existing skins do not change.
+- `SKIN_ENGINE_VERSION = 1.0.0`; `core/skin-golden.json` pins 21 cases.
 
 ## Item pictures
 
