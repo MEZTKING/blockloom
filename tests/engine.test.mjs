@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FINISHES,
-  MATERIAL_GROUPS,
   MATERIALS,
   MODIFIERS,
   parsePrompt,
@@ -20,35 +19,7 @@ const base = {
   modifiers: [],
 };
 
-function diff(buffer, a, b) {
-  return Math.abs(buffer[a] - buffer[b])
-    + Math.abs(buffer[a + 1] - buffer[b + 1])
-    + Math.abs(buffer[a + 2] - buffer[b + 2]);
-}
-
-function seamRatio(buffer, size) {
-  let edge = 0;
-  let edgeCount = 0;
-  let inner = 0;
-  let innerCount = 0;
-  for (let y = 0; y < size; y++) {
-    edge += diff(buffer, (y * size) * 4, (y * size + size - 1) * 4);
-    edgeCount += 1;
-    for (let x = 1; x < size; x++) {
-      inner += diff(buffer, (y * size + x - 1) * 4, (y * size + x) * 4);
-      innerCount += 1;
-    }
-  }
-  for (let x = 0; x < size; x++) {
-    edge += diff(buffer, x * 4, ((size - 1) * size + x) * 4);
-    edgeCount += 1;
-    for (let y = 1; y < size; y++) {
-      inner += diff(buffer, ((y - 1) * size + x) * 4, (y * size + x) * 4);
-      innerCount += 1;
-    }
-  }
-  return (edge / edgeCount) / Math.max(1, inner / innerCount);
-}
+/* Seams are checked structurally for every material, face and finish in tiling.test.mjs (U6). */
 
 test('the recipe library is complete', () => {
   assert.equal(MATERIALS.length, 90);
@@ -124,14 +95,6 @@ test('all finishes and effect overlays render', () => {
   }
 });
 
-test('surface textures pass a seam sanity check', () => {
-  for (const material of MATERIALS) {
-    const texture = renderTextureBuffer({ ...base, materialId: material.id, face: 'side' });
-    const ratio = seamRatio(texture.buffer, 16);
-    assert.ok(ratio < 2.6, `${material.id} seam ratio ${ratio.toFixed(2)}`);
-  }
-});
-
 test('grass and log faces are distinct', () => {
   const grassSide = renderTextureBuffer({ ...base, materialId: 'grass_block', face: 'side' });
   const grassTop = renderTextureBuffer({ ...base, materialId: 'grass_block', face: 'top' });
@@ -149,29 +112,3 @@ test('larger resolutions stay complete and deterministic', () => {
   }
 });
 
-test('every family passes its own 16 px seam check', () => {
-  for (const group of MATERIAL_GROUPS) {
-    const members = MATERIALS.filter((material) => material.group === group);
-    assert.ok(members.length > 0, group);
-    for (const material of members) {
-      const texture = renderTextureBuffer({ ...base, materialId: material.id, face: 'side' });
-      const ratio = seamRatio(texture.buffer, 16);
-      assert.ok(ratio < 2.6, `${group}/${material.id} seam ratio ${ratio.toFixed(2)}`);
-    }
-  }
-});
-
-test('transparent textures keep their alpha seams closed at 16 px', () => {
-  for (const material of MATERIALS.filter((item) => ['glass', 'stained_glass', 'leaves_cutout'].includes(item.type))) {
-    const texture = renderTextureBuffer({ ...base, materialId: material.id, face: 'side' });
-    const size = 16;
-    let edge = 0;
-    let count = 0;
-    for (let i = 0; i < size; i++) {
-      edge += Math.abs(texture.buffer[(i * size) * 4 + 3] - texture.buffer[(i * size + size - 1) * 4 + 3]);
-      edge += Math.abs(texture.buffer[i * 4 + 3] - texture.buffer[((size - 1) * size + i) * 4 + 3]);
-      count += 2;
-    }
-    assert.ok(edge / count < 4, `${material.id} alpha seam ${(edge / count).toFixed(2)}`);
-  }
-});

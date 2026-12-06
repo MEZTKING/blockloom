@@ -183,13 +183,24 @@ function buildPalette(baseHex, opts = {}) {
   const H = hueTarget == null ? base.h + hue : hueTarget + hue;
   const S = clamp(Math.max(base.s, satTarget == null ? base.s : satTarget) + satBoost);
   const L = clamp(base.l + light);
+  /* Keep every step of the ramp distinct: a ramp that would run past black or white is
+   * squeezed into the range that is left, and moved inwards when too little is left, instead
+   * of clipping several steps onto one colour (which flattened light tints). */
+  const lowLimit = 0.035;
+  const highLimit = 0.97;
+  const minimum = Math.min(spread * 0.7, highLimit - lowLimit);
+  let low = Math.max(lowLimit, L - spread / 2);
+  let high = Math.min(highLimit, L + spread / 2);
+  if (high - low < minimum) {
+    if (low <= lowLimit) high = low + minimum;
+    else low = high - minimum;
+  }
   return Array.from({ length: count }, (_, i) => {
     const t = i / (count - 1);
-    const shade = (t - 0.5) * spread;
     return hslToRgb(
       H + (t - 0.5) * 13,
       clamp(S + (t - 0.5) * 0.07),
-      clamp(L + shade, 0.035, 0.97),
+      lerp(low, high, t),
     );
   });
 }
