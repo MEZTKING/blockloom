@@ -5,7 +5,7 @@
  * No DOM, canvas, network, randomness or AI: the same options give the same bytes.
  * Sizes 32 and 64 are whole-pixel scales of the 16 x 16 drawing.
  */
-export const ITEM_ART_ENGINE_VERSION = '1.0.0';
+export const ITEM_ART_ENGINE_VERSION = '1.1.0';
 
 const N = 16;
 const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
@@ -124,6 +124,32 @@ export const ITEM_ART_KINDS = [
   { id: 'cookie', name: 'Cookie', family: 'food', colour: '#c08544' },
   { id: 'potion', name: 'Potion', family: 'bottle', colour: '#d03a8c' },
   { id: 'bottle', name: 'Bottle', family: 'bottle', colour: '#3a8fd0' },
+  // U7 shapes. `second` is the default second colour; without one it is a darker shade of the first.
+  { id: 'spear', name: 'Spear', family: 'weapon', colour: '#cfcfcf' },
+  { id: 'mace', name: 'Mace', family: 'weapon', colour: '#9a9a9a' },
+  { id: 'knife', name: 'Knife', family: 'weapon', colour: '#d8d8d8' },
+  { id: 'boomerang', name: 'Boomerang', family: 'weapon', colour: '#b07a3e' },
+  { id: 'disc', name: 'Disc', family: 'misc', colour: '#2e2e34', second: '#d0344a' },
+  { id: 'spawn_egg', name: 'Spawn Egg', family: 'misc', colour: '#d8c8a0' },
+  { id: 'ball', name: 'Ball', family: 'misc', colour: '#e07a2a', second: '#3b62c9' },
+  { id: 'flask', name: 'Flask', family: 'bottle', colour: '#5ac06a' },
+  { id: 'totem', name: 'Totem', family: 'misc', colour: '#e0b84a', second: '#3a9a5a' },
+  { id: 'smithing_template', name: 'Smithing Template', family: 'misc', colour: '#5a6470', second: '#4fd8d0' },
+  { id: 'pattern_sheet', name: 'Pattern Sheet', family: 'misc', colour: '#e6dcc4', second: '#b0302a' },
+  { id: 'pottery_sherd', name: 'Pottery Sherd', family: 'misc', colour: '#b06a48' },
+  { id: 'pie', name: 'Pie', family: 'food', colour: '#d29a52', second: '#c0502e' },
+  { id: 'seeds', name: 'Seeds', family: 'food', colour: '#9aa040' },
+  { id: 'produce', name: 'Produce', family: 'food', colour: '#e07a2a', second: LEAF },
+  { id: 'boat', name: 'Boat', family: 'misc', colour: '#a0763f' },
+  { id: 'flag', name: 'Flag', family: 'misc', colour: '#3b62c9', second: '#f0ece0' },
+  { id: 'timer', name: 'Timer', family: 'misc', colour: '#a0763f', second: '#e0c070' },
+  { id: 'glider', name: 'Glider', family: 'misc', colour: '#8a6ab0', second: '#4a4048' },
+  { id: 'helmet', name: 'Helmet', family: 'armour', colour: '#cfcfcf' },
+  { id: 'chestplate', name: 'Chestplate', family: 'armour', colour: '#cfcfcf' },
+  { id: 'leggings', name: 'Leggings', family: 'armour', colour: '#cfcfcf' },
+  { id: 'boots', name: 'Boots', family: 'armour', colour: '#cfcfcf' },
+  { id: 'horse_armor', name: 'Horse Armour', family: 'armour', colour: '#cfcfcf' },
+  { id: 'wolf_armor', name: 'Wolf Armour', family: 'armour', colour: '#cfcfcf' },
 ];
 
 const KIND_BY_ID = new Map(ITEM_ART_KINDS.map((kind) => [kind.id, kind]));
@@ -131,6 +157,21 @@ const MATERIAL_BY_ID = new Map(ITEM_ART_MATERIALS.map((material) => [material.id
 
 export function listItemArtKinds() {
   return ITEM_ART_KINDS.map((kind) => ({ ...kind }));
+}
+
+/** The 34 item shapes MSM names (U7), in its order: what generate({ kind: 'item', shape }) draws. */
+export const ITEM_SHAPES = [
+  'sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'spear', 'mace', 'knife', 'boomerang',
+  'gem', 'ingot', 'disc', 'spawn_egg', 'ball', 'bottle', 'flask', 'totem', 'smithing_template',
+  'pattern_sheet', 'pottery_sherd', 'fruit', 'pie', 'seeds', 'produce', 'boat', 'flag', 'timer',
+  'glider', 'helmet', 'chestplate', 'leggings', 'boots', 'horse_armor', 'wolf_armor',
+];
+
+/* A darker shade of a colour: the default second colour. */
+function darker(hex) {
+  const [L, a, b] = rgbToOklab(hexToRgb(hex));
+  const rgb = oklchToRgb(Math.max(0.15, L * 0.68), Math.hypot(a, b) * 1.05, Math.atan2(b, a));
+  return `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
 export function listItemArtMaterials() {
@@ -228,11 +269,15 @@ function render(canvas, seed, { outline = true } = {}) {
     rgba.set([...ramp[index], canvas.alpha[i]], i * 4);
   }
   if (outline) {
+    /* One outline colour per item: the darkest outline shade of the parts it uses, so the
+     * outline is darker than every part and the silhouette reads as one closed line. */
+    const lum = (rgb) => rgbToOklab(rgb)[0];
+    const ramps = [...new Set(canvas.ramp.filter(Boolean))];
+    const ink = ramps.map(outlineOf).reduce((a, b) => (lum(b) < lum(a) ? b : a));
     const edge = [];
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       if (filled(canvas, x, y)) continue;
-      const near = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => (filled(canvas, x + dx, y + dy) ? canvas.ramp[(y + dy) * N + x + dx] : null)).find(Boolean);
-      if (near) edge.push([y * N + x, outlineOf(near)]);
+      if ([[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => filled(canvas, x + dx, y + dy))) edge.push([y * N + x, ink]);
     }
     for (const [i, rgb] of edge) rgba.set([...rgb, 255], i * 4);
   }
@@ -285,7 +330,7 @@ const DRAW = {
     const heap = (x, y) => {
       const cx = x + 0.5 - 8;
       const top = 6 + Math.abs(cx) * 0.85 + (hash(x, 3, seed + 8) > 0.6 ? 0.5 : 0);
-      return y + 0.5 >= top && y + 0.5 <= 13.5 && Math.abs(cx) <= 6.5;
+      return y + 0.5 >= top && y + 0.5 <= 13.5 && Math.abs(cx) <= 5.5;
     };
     fill(c, heap, main);
     lightPass(c);
@@ -316,16 +361,17 @@ const DRAW = {
   },
   sword(c, { main, handle, seed }) {
     const long = pickOf(seed, 13)(2);
-    const tip = [13.5 - long, 2.5 + long];
-    fill(c, stroke([5, 11], [12 - long, 4 + long], 1.15), main, (x, y) => {
-      const { side } = segmentDistance(x + 0.5, y + 0.5, [5, 11], [12 - long, 4 + long]);
+    const end = [11.8 - long, 4.2 + long];
+    fill(c, stroke([5.4, 10.6], end, 1.1), main, (x, y) => {
+      const { side } = segmentDistance(x + 0.5, y + 0.5, [5.4, 10.6], end);
       return side < -0.4 ? 0.85 : side > 0.6 ? 0.3 : 0.58;
     });
-    fill(c, stroke([12 - long, 4 + long], tip, 0.6), main, () => 0.85);
-    fill(c, stroke([3, 9], [7, 13], 0.75), handle, () => 0.62);
-    fill(c, stroke([2.5, 13.5], [4.5, 11.5], 0.75), handle);
-    fill(c, ellipse(2, 14, 1, 1), main, () => 0.7);
+    fill(c, stroke(end, [13 - long, 3 + long], 0.55), main, () => 0.85);
+    fill(c, stroke([3.6, 9.2], [6.8, 12.4], 0.7), handle, () => 0.62);
+    fill(c, stroke([3.4, 12.6], [5, 11], 0.7), handle);
+    fill(c, ellipse(3, 13, 0.9, 0.9), main, () => 0.7);
   },
+
   dagger(c, { main, handle }) {
     fill(c, stroke([6.5, 9.5], [11.5, 4.5], 1.1), main, (x, y) => {
       const { side } = segmentDistance(x + 0.5, y + 0.5, [6.5, 9.5], [11.5, 4.5]);
@@ -372,7 +418,7 @@ const DRAW = {
   },
   fruit(c, { main, seed }) {
     const tall = pickOf(seed, 17)(2) * 0.4;
-    fill(c, minus(ellipse(8, 9.5, 5.2, 4.9 + tall), ellipse(8, 4.2 - tall, 1.4, 1.2)), main);
+    fill(c, minus(ellipse(8, 9, 5.2, 4.5 + tall * 0.5), ellipse(8, 4.2 - tall * 0.5, 1.4, 1.2)), main);
     fill(c, stroke([8, 5], [8.8, 2.6], 0.5), itemRamp(HANDLE), () => 0.4);
     fill(c, ellipse(10.6, 3.6, 1.6, 0.9), itemRamp(LEAF));
   },
@@ -425,20 +471,220 @@ const DRAW = {
   potion(c, { main }) {
     const glass = itemRamp(GLASS);
     const body = ellipse(8, 10.2, 4.6, 4.1);
-    const neck = polygon([[7, 3.5], [9, 3.5], [9, 7], [7, 7]]);
+    const neck = polygon([[7, 4.4], [9, 4.4], [9, 7], [7, 7]]);
     fill(c, union(body, neck), glass, (x, y) => (x < 7 && y < 10 ? 0.95 : 0.7), 170);
     fill(c, (x, y) => body(x, y) && y + 0.5 >= 9, main);
-    fill(c, polygon([[6.5, 1.5], [9.5, 1.5], [9.5, 3.5], [6.5, 3.5]]), itemRamp(CORK));
+    fill(c, polygon([[6.5, 2.4], [9.5, 2.4], [9.5, 4.4], [6.5, 4.4]]), itemRamp(CORK));
     fill(c, (x, y) => (x === 6 && y === 9) || (x === 5 && y === 10), glass, () => 0.99, 255);
   },
   bottle(c, { main }) {
     const glass = itemRamp(GLASS);
     const body = polygon([[4.5, 7], [6.5, 5.5], [9.5, 5.5], [11.5, 7], [11.5, 14], [4.5, 14]]);
-    const neck = polygon([[7, 2.5], [9, 2.5], [9, 6], [7, 6]]);
+    const neck = polygon([[7, 3.4], [9, 3.4], [9, 6], [7, 6]]);
     fill(c, union(body, neck), glass, (x, y) => (x < 6 ? 0.95 : 0.7), 170);
     fill(c, (x, y) => body(x, y) && y + 0.5 >= 8.5, main);
-    fill(c, polygon([[6.5, 1], [9.5, 1], [9.5, 2.5], [6.5, 2.5]]), itemRamp(CORK));
+    fill(c, polygon([[6.5, 2.1], [9.5, 2.1], [9.5, 3.4], [6.5, 3.4]]), itemRamp(CORK));
     fill(c, (x, y) => x === 5 && y >= 8 && y <= 11, glass, () => 0.99, 255);
+  },
+  /* ---- U7 shapes: drawn clean-room, inside a transparent one-pixel border ---- */
+  spear(c, { main, handle }) {
+    fill(c, stroke([3, 13], [9.6, 6.4], 0.6), handle);
+    fill(c, polygon([[13.4, 2.6], [12.4, 5.6], [10.4, 6.9], [9.1, 5.6], [10.4, 3.6]]), main, (x, y) => (x + y < 15.5 ? 0.85 : 0.42));
+  },
+  mace(c, { main, handle }) {
+    fill(c, stroke([3, 13], [8.4, 7.6], 0.7), handle);
+    const spikes = [[10, 3.2], [12.8, 6], [12.4, 3.6], [7.4, 4.4], [11.2, 8.6]];
+    fill(c, union(ellipse(10, 6, 2.6, 2.6), ...spikes.map(([x, y]) => stroke([10, 6], [x, y], 0.55))), main);
+  },
+  knife(c, { main, handle }) {
+    fill(c, stroke([3, 13], [5.6, 10.4], 0.8), handle);
+    fill(c, polygon([[6, 10.6], [6.4, 9], [12.6, 2.8], [13.4, 3.4], [8.4, 10.8]]), main, (x, y) => {
+      const { side } = segmentDistance(x + 0.5, y + 0.5, [6.4, 9.6], [13, 3.1]);
+      return side < 0 ? 0.88 : 0.5;
+    });
+  },
+  boomerang(c, { main }) {
+    fill(c, union(stroke([3.4, 4.6], [7.6, 11.4], 1.25), stroke([7.6, 11.4], [12.6, 5.2], 1.25)), main);
+  },
+  disc(c, { main, second }) {
+    fill(c, ellipse(8, 8, 5.9, 5.9), main, (x, y) => {
+      const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8);
+      const groove = Math.round(d) % 2 === 0 ? 0.08 : 0;
+      return clamp(0.32 + groove + (x + y < 14 && d > 4.4 ? 0.3 : 0));
+    });
+    fill(c, minus(ellipse(8, 8, 2.4, 2.4), ellipse(8, 8, 0.6, 0.6)), second);
+    fill(c, ellipse(8, 8, 0.6, 0.6), main, () => 0);
+  },
+  spawn_egg(c, { main, second, seed }) {
+    const egg = (x, y) => {
+      const v = (y + 0.5 - 8.4) / 5.4;
+      const rx = 4.3 * (1 + 0.18 * v);
+      return Math.abs(v) <= 1 && ((x + 0.5 - 8) / rx) ** 2 + v * v <= 1;
+    };
+    fill(c, egg, main);
+    lightPass(c);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (!egg(x, y)) continue;
+      c.lit[y * N + x] = 0;
+      if (hash(Math.floor((x + 1) / 2), Math.floor(y / 2), seed + 41) > 0.68) {
+        c.ramp[y * N + x] = second;
+        c.t[y * N + x] = x + y < 15 ? 0.7 : 0.4;
+      }
+    }
+  },
+  ball(c, { main, second }) {
+    // A sphere with one curved stripe running across it from top right to bottom left.
+    const ball = ellipse(8, 8.2, 5.3, 5.3);
+    fill(c, ball, main);
+    lightPass(c);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (!ball(x, y)) continue;
+      const u = x + 0.5 - 8, v = y + 0.5 - 8.2;
+      const across = u + v - (u - v) * (u - v) * 0.06;
+      if (Math.abs(across) < 1.3) { c.ramp[y * N + x] = second; c.t[y * N + x] = clamp(c.t[y * N + x] + 0.05); }
+    }
+  },
+
+
+  flask(c, { main }) {
+    const glass = itemRamp(GLASS);
+    const body = polygon([[7, 6.5], [9, 6.5], [12.8, 13.2], [3.2, 13.2]]);
+    const neck = polygon([[7, 3.2], [9, 3.2], [9, 6.6], [7, 6.6]]);
+    fill(c, union(body, neck), glass, (x) => (x < 7 ? 0.95 : 0.7), 170);
+    fill(c, (x, y) => body(x, y) && y + 0.5 >= 9.5, main);
+    fill(c, polygon([[6.6, 2], [9.4, 2], [9.4, 3.3], [6.6, 3.3]]), itemRamp(CORK));
+  },
+  totem(c, { main, second }) {
+    fill(c, polygon([[5.5, 2.5], [10.5, 2.5], [10.5, 7], [5.5, 7]]), main);
+    fill(c, polygon([[4.5, 7], [11.5, 7], [11, 13.4], [5, 13.4]]), main);
+    fill(c, union(polygon([[2.6, 7.4], [4.6, 7.4], [4.6, 11], [2.6, 10]]), polygon([[11.4, 7.4], [13.4, 7.4], [13.4, 10], [11.4, 11]])), main, () => 0.4);
+    fill(c, (x, y) => (x === 6 || x === 9) && y === 4, second, () => 0.9);
+    fill(c, (x, y) => x >= 6 && x <= 9 && y === 9, second, () => 0.6);
+  },
+  smithing_template(c, { main, second }) {
+    fill(c, polygon([[3.2, 2.2], [12.8, 2.2], [12.8, 13.8], [3.2, 13.8]]), main, (x, y) => {
+      const frame = x <= 3 || x >= 12 || y <= 2 || y >= 13;
+      if (frame) return x <= 3 || y <= 2 ? 0.62 : 0.2;
+      return 0.45;
+    });
+    const motif = polygon([[8, 4.6], [10.6, 8], [8, 11.4], [5.4, 8]]);
+    fill(c, motif, second, (x, y) => (x + y < 16 ? 0.85 : 0.38));
+  },
+  pattern_sheet(c, { main, second }) {
+    const sheet = polygon([[3.4, 3], [12.6, 2.4], [12.8, 12], [10.6, 13.6], [3.2, 13.4]]);
+    fill(c, sheet, main, (x, y) => (x >= 11 && y >= 11 ? 0.3 : 0.7));
+    fill(c, union(ellipse(8, 7.6, 2.2, 2.2), stroke([8, 9.8], [8, 11.4], 0.55)), second);
+  },
+  pottery_sherd(c, { main, seed }) {
+    const j = (k) => (hash(k, 2, seed + 43) - 0.5) * 1.2;
+    const sherd = polygon([[4 + j(1), 3 + j(2)], [10 + j(3), 2.6], [13 + j(4), 7 + j(5)], [11.4, 13 + j(6) * 0.5], [5.6 + j(7), 12.6], [2.8, 8 + j(8)]]);
+    fill(c, sherd, main);
+    lightPass(c);
+    const mark = union(stroke([6, 9], [8, 6.5], 0.45), stroke([8, 6.5], [10, 9], 0.45));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (sherd(x, y) && mark(x, y)) { c.lit[y * N + x] = 0; c.t[y * N + x] = 0.02; }
+    }
+  },
+  pie(c, { main, second }) {
+    fill(c, ellipse(8, 8.4, 5.8, 5.2), main);
+    fill(c, ellipse(8, 8.4, 3.8, 3.3), second);
+    lightPass(c);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      if (c.ramp[i] === second && (x + y) % 3 === 0) { c.ramp[i] = main; c.t[i] = 0.85; c.lit[i] = 0; }
+    }
+  },
+  seeds(c, { main, seed }) {
+    const spots = [[5, 5], [10, 4.5], [7.5, 8], [4.5, 11], [11, 9.5], [8.5, 12]];
+    const masks = spots.map(([x, y], k) => {
+      const dx = (hash(k, 3, seed + 47) - 0.5) * 1.2;
+      const dy = (hash(k, 4, seed + 47) - 0.5) * 1.2;
+      return ellipse(x + dx, y + dy, 1.35, 0.95);
+    });
+    fill(c, union(...masks), main);
+  },
+  produce(c, { main, second }) {
+    fill(c, polygon([[4.6, 6.2], [7.6, 5], [9, 6.4], [4.4, 13.4], [3.6, 13]]), main);
+    fill(c, union(stroke([8.2, 5.6], [11.6, 2.6], 0.6), stroke([8.4, 5.8], [12.8, 5.4], 0.6), stroke([8, 5.4], [9, 2.4], 0.55)), second);
+  },
+  boat(c, { main, handle }) {
+    fill(c, polygon([[2.4, 8.2], [13.6, 8.2], [11.6, 12.8], [4.4, 12.8]]), main, (x, y) => (y <= 8 ? 0.85 : y >= 12 ? 0.2 : 0.5));
+    fill(c, stroke([5, 3], [9.8, 10.6], 0.55), handle);
+    fill(c, ellipse(10.2, 11.2, 1.1, 0.7), handle, () => 0.3);
+  },
+  flag(c, { main, second }) {
+    fill(c, stroke([4, 2.6], [4, 13.4], 0.55), itemRamp('#8a8a8a'));
+    const cloth = (x, y) => {
+      const wave = Math.sin((x + 0.5) * 0.9) * 0.6;
+      return x + 0.5 >= 4.6 && x + 0.5 <= 13 && y + 0.5 >= 3 + wave && y + 0.5 <= 9 + wave;
+    };
+    fill(c, cloth, main);
+    fill(c, (x, y) => cloth(x, y) && Math.abs(y + 0.5 - 6 - Math.sin((x + 0.5) * 0.9) * 0.6) < 0.8, second, () => 0.6);
+  },
+  timer(c, { main, second }) {
+    const glass = itemRamp(GLASS);
+    const bulbs = polygon([[4.6, 4], [11.4, 4], [8.6, 8], [11.4, 12], [4.6, 12], [7.4, 8]]);
+    fill(c, bulbs, glass, (x) => (x < 7 ? 0.95 : 0.7), 170);
+    fill(c, (x, y) => bulbs(x, y) && (y >= 10 || (y >= 5 && y <= 6)), second);
+    fill(c, union(polygon([[3.4, 2.2], [12.6, 2.2], [12.6, 3.8], [3.4, 3.8]]), polygon([[3.4, 12.2], [12.6, 12.2], [12.6, 13.8], [3.4, 13.8]])), main);
+  },
+  glider(c, { main, second }) {
+    const wing = polygon([[2.4, 8.6], [8, 3.4], [13.6, 8.6], [12, 11.4], [8, 9.2], [4, 11.4]]);
+    fill(c, wing, main);
+    lightPass(c);
+    const ribs = union(stroke([8, 3.6], [8, 9], 0.45), stroke([8, 3.8], [4.2, 10.6], 0.45), stroke([8, 3.8], [11.8, 10.6], 0.45));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (wing(x, y) && ribs(x, y)) { c.ramp[y * N + x] = second; c.lit[y * N + x] = 0; c.t[y * N + x] = 0.5; }
+    }
+  },
+  helmet(c, { main }) {
+    const dome = (x, y) => ellipse(8, 8, 5.6, 5.6)(x, y) && y + 0.5 <= 8.6;
+    const guards = union(polygon([[2.6, 8], [5.6, 8], [5.6, 12.6], [2.8, 11.6]]), polygon([[10.4, 8], [13.4, 8], [13.2, 11.6], [10.4, 12.6]]));
+    fill(c, union(dome, guards), main, (x, y) => {
+      if (y === 8 || y === 7) return 0.18;
+      if (y >= 9) return x < 8 ? 0.55 : 0.35;
+      return clamp(0.5 + (8 - x - y + 4) * 0.06);
+    });
+  },
+  chestplate(c, { main }) {
+    const body = polygon([[2.6, 2.6], [6, 2.6], [7, 4.2], [9, 4.2], [10, 2.6], [13.4, 2.6], [13.4, 6.6], [11.6, 6.8], [11.6, 13.4], [4.4, 13.4], [4.4, 6.8], [2.6, 6.6]]);
+    fill(c, body, main, (x, y) => {
+      if (y >= 12 || (y <= 4 && x >= 6 && x <= 9)) return 0.18;
+      if (x <= 3 || x >= 12) return 0.45;
+      return x < 8 ? 0.72 : 0.52;
+    });
+  },
+  leggings(c, { main }) {
+    const legs = union(
+      polygon([[3.6, 2.6], [12.4, 2.6], [12.4, 5], [3.6, 5]]),
+      polygon([[3.6, 5], [7.4, 5], [7.2, 13.4], [3.8, 13.4]]),
+      polygon([[8.6, 5], [12.4, 5], [12.2, 13.4], [8.8, 13.4]]),
+    );
+    fill(c, legs, main, (x, y) => (y <= 4 ? 0.2 : x === 4 || x === 9 ? 0.75 : 0.5));
+  },
+  boots(c, { main }) {
+    const boots = union(
+      polygon([[3.6, 5], [6.6, 5], [6.6, 11], [7.4, 13.4], [2.6, 13.4], [3.6, 11]]),
+      polygon([[9.4, 5], [12.4, 5], [12.4, 11], [13.4, 13.4], [8.6, 13.4], [9.4, 11]]),
+    );
+    fill(c, boots, main, (x, y) => (y <= 5 ? 0.2 : y >= 13 ? 0.25 : x === 4 || x === 10 ? 0.75 : 0.5));
+  },
+  horse_armor(c, { main }) {
+    // Side view of the piece alone: a long body cover, a raised neck guard and a face plate.
+    const cover = polygon([[2.6, 7.6], [9.6, 7.6], [9.6, 12.6], [2.6, 12.6]]);
+    const neck = polygon([[8.6, 7.8], [10.2, 4.6], [11.8, 5.2], [10.6, 9.2]]);
+    const face = polygon([[10.6, 2.6], [13.4, 3.4], [13.4, 7.6], [11.8, 6.6]]);
+    fill(c, cover, main, (x, y) => (y === 8 || y === 12 ? 0.2 : (x + y) % 5 === 0 ? 0.8 : 0.55));
+    fill(c, neck, main, () => 0.42);
+    fill(c, face, main, (x) => (x <= 11 ? 0.85 : 0.6));
+  },
+
+  wolf_armor(c, { main }) {
+    const plates = union(
+      polygon([[3.4, 8], [12.6, 8], [12.6, 12.2], [3.4, 12.2]]),
+      ...[4.6, 7.4, 10.2].map((x) => polygon([[x - 1, 8], [x + 0.4, 5.4], [x + 1.4, 8]])),
+    );
+    fill(c, plates, main, (x, y) => (y >= 12 ? 0.2 : y <= 7 ? 0.85 : 0.55));
   },
 };
 
@@ -454,6 +700,8 @@ function normalizeHex(value) {
  * @param {string} [options.material] A preset from listItemArtMaterials() (iron, gold, ...).
  * @param {string} [options.colour] #rrggbb; wins over the material. `color` is accepted too.
  * @param {string[]} [options.palette] Two to eight #rrggbb colours, darkest first; wins over both.
+ * @param {string} [options.secondColor] #rrggbb for a shape's second part (egg spots, disc label,
+ *   flag stripe...); defaults to the shape's own, else a darker shade of the first colour.
  * @param {number} [options.seed=1] Picks the variant (gem cut, blade length, ...).
  * @param {number} [options.size=16] 16, 32 or 64.
  */
@@ -469,8 +717,10 @@ export function generateItemPicture(options = {}) {
   const requested = Math.round(Number(options.size) || 16);
   const size = requested <= 16 ? 16 : requested <= 32 ? 32 : 64;
   const main = palette ? palette.map(hexToRgb) : itemRamp(colour);
+  const secondColour = normalizeHex(options.secondColor ?? options.secondColour) || kind.second || darker(colour);
+  const second = itemRamp(secondColour);
   const canvas = createCanvas();
-  DRAW[kind.id](canvas, { main, handle: itemRamp(HANDLE), seed });
+  DRAW[kind.id](canvas, { main, second, handle: itemRamp(HANDLE), seed });
   const native = render(canvas, seed);
   const scale = size / N;
   const rgba = new Uint8ClampedArray(size * size * 4);
@@ -489,6 +739,7 @@ export function generateItemPicture(options = {}) {
       family: kind.family,
       material: material?.id || null,
       colour: palette ? null : colour,
+      secondColor: secondColour,
       palette,
       seed,
       size,

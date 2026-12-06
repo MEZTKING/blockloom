@@ -1,5 +1,25 @@
 # Changelog
 
+## @blockloom/core 1.7.0 (tag `core-v1.7.0`)
+
+Item art **1.1.0** (was 1.0.0). The block engine stays at 2.0.0: no block golden moved.
+
+### Added
+
+- **`generate({ kind: 'item', shape, tint | promptColor | colour | palette, secondColor, seed, size })` (U7).** It draws the 34 shapes MSM names, listed in `ITEM_SHAPES`. 25 are new: `spear`, `mace`, `knife`, `boomerang`, `disc`, `spawn_egg`, `ball`, `flask`, `totem`, `smithing_template`, `pattern_sheet`, `pottery_sherd`, `pie`, `seeds`, `produce`, `boat`, `flag`, `timer`, `glider`, `helmet`, `chestplate`, `leggings`, `boots`, `horse_armor` and `wolf_armor`. Every shape is drawn clean-room in code.
+- **`secondColor`** colours a shape's second part. Without one, a shape uses its own second colour or a darker shade of the first.
+- **`core/itemshape-golden.json`** pins every shape in two colours (68 cases). `tests/itemshape.test.mjs` checks the transparent border and the closed outline for every shape, in five colours and four seeds.
+
+### Changed (output moved)
+
+- Every item keeps a see-through one-pixel border; sword, fruit, potion, bottle and dust moved inwards.
+- An item has one outline colour: the darkest outline shade of its parts. Before, each part had its own, so a tool's wooden handle had a brown outline.
+- Moved in `core/itemart-golden.json` (15 of 25): `dust`, `sword`, `dagger`, `pickaxe`, `axe`, `shovel`, `hoe`, `fruit`, `cookie`, `potion` and `bottle` in their own colours, plus `sword`/diamond, `pickaxe`/netherite, `potion`/#4fb04f and `axe`/gold at 32 px.
+
+### Deprecated
+
+- `generateItem()` (fixed templates): use `generate({ kind: 'item', shape })`. It still works and its goldens are unchanged. `generateItemPicture()` stays as the lower-level call behind `generate({ kind: 'item' })`.
+
 ## @blockloom/core 1.6.0 (tag `core-v1.6.0`, 2026-12-06)
 
 Block engine **2.0.0** (was 1.0.0 up to core 1.5.0). Item pictures are new at **1.0.0**. `generateItem()` (item engine 1.0.0), the item motif sheets (1.0.0) and the theme sheets (1.0.0) did not change.

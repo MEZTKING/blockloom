@@ -363,6 +363,7 @@ function mixRgb(a, b, t) {
   ];
 }
 
+import { generateItemPicture } from './itemart.js';
 import {
   COLOR_WORDS,
   FINISHES,
@@ -1562,6 +1563,7 @@ export function promptColorFromTint(hex, materialId) {
  * @returns {{width:number,height:number,rgba:Uint8ClampedArray,recipe:object,version:string}}
  */
 export function generate(options = {}) {
+  if (options.kind === 'item') return generateItemShape(options);
   const recipe = resolveRecipe(options);
   const texture = renderTextureBuffer({
     materialId: recipe.materialId,
@@ -1588,6 +1590,37 @@ export function generate(options = {}) {
     recipe: { ...recipe, engineVersion: ENGINE_VERSION },
     version: ENGINE_VERSION,
   };
+}
+
+/* U7: generate({ kind: 'item', shape, tint | promptColor | colour | palette, secondColor, seed, size }).
+ * A promptColor's `light` is an offset from mid lightness (0.5): an item has no material base. */
+function generateItemShape(options) {
+  const supplied = options.recipe && typeof options.recipe === 'object' ? options.recipe : {};
+  const pick = (key) => supplied[key] ?? options[key];
+  let colour = normalizeHex(pick('tint')) || normalizeHex(pick('colour') ?? pick('color'));
+  const promptColor = pick('promptColor');
+  if (!colour && promptColor && typeof promptColor === 'object') {
+    const pc = normalizePromptColor(promptColor);
+    const rgb = hslToRgb(pc.hue, pc.sat, clamp(0.5 + pc.light));
+    colour = `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  }
+  const second = pick('secondColor');
+  let secondColor = normalizeHex(typeof second === 'string' ? second : null);
+  if (!secondColor && second && typeof second === 'object') {
+    const pc = normalizePromptColor(second);
+    secondColor = `#${hslToRgb(pc.hue, pc.sat, clamp(0.5 + pc.light)).map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  }
+  const shape = pick('shape') || 'sword';
+  const picture = generateItemPicture({
+    kind: shape,
+    material: pick('material'),
+    colour,
+    secondColor,
+    palette: normalizePalette(pick('palette')),
+    seed: pick('seed'),
+    size: pick('size'),
+  });
+  return { ...picture, recipe: { ...picture.recipe, kind: 'item', shape: picture.recipe.kind } };
 }
 
 export function generateSet(options = {}) {

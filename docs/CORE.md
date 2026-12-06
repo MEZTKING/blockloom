@@ -1,4 +1,4 @@
-# @blockloom/core v1.6.0
+# @blockloom/core v1.7.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.6.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.7.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.6.0/blockloom-core-1.6.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.7.0/blockloom-core-1.7.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -111,6 +111,23 @@ item.version;          // ITEM_ENGINE_VERSION
 
 Item sprites are deterministic 16×16 templates scaled to 16/32/64. `core/item-golden.json` pins 12 item hashes. `ITEM_ENGINE_VERSION` is separate from the block `ENGINE_VERSION`.
 
+## Items through `generate()` (U7)
+
+```js
+import { generate, ITEM_SHAPES } from '@blockloom/core';
+
+generate({ kind: 'item', shape: 'helmet', tint: '#cfcfcf' });
+generate({ kind: 'item', shape: 'spawn_egg', promptColor: { hue: 40, sat: 0.4, light: 0.2 }, secondColor: '#2a6a2a' });
+generate({ kind: 'item', shape: 'disc', tint: '#2e2e34', secondColor: '#d0344a', seed: 3, size: 32 });
+```
+
+`ITEM_SHAPES` lists the 34 shapes: `sword`, `pickaxe`, `axe`, `shovel`, `hoe`, `spear`, `mace`, `knife`, `boomerang`, `gem`, `ingot`, `disc`, `spawn_egg`, `ball`, `bottle`, `flask`, `totem`, `smithing_template`, `pattern_sheet`, `pottery_sherd`, `fruit`, `pie`, `seeds`, `produce`, `boat`, `flag`, `timer`, `glider`, `helmet`, `chestplate`, `leggings`, `boots`, `horse_armor`, `wolf_armor`.
+
+- Colour: `palette`, else `tint` or `colour`, else `promptColor` (its `light` is an offset from mid lightness 0.5, as an item has no material), else `material`, else the shape's own.
+- `secondColor` (a `#rrggbb` or a `promptColor`) colours the second part: spots on an egg, a disc's label, a flag's stripe, a pie's filling, a template's motif. Without one, a shape uses its own second colour, or a darker shade of the first.
+- Every shape is 16×16 with a see-through one-pixel border and one closed outline colour (the darkest colour drawn), lit from the top left. Armour is the worn piece from the front; horse and wolf armour are the piece alone, from the side.
+- The result is `generateItemPicture()`'s, with `recipe.kind: 'item'` and `recipe.shape`. `core/itemshape-golden.json` pins every shape in two colours.
+
 ## Item pictures
 
 ```js
@@ -126,9 +143,9 @@ generateItemPicture({ kind: 'gem', palette: ['#101820', '#30485a', '#6a8ca0', '#
 - Shapes are built from polygons, thick strokes and ellipses, outlined and lit from the top left. They are drawn in this code, clean-room: no pixels come from any game's textures.
 - Colour: `palette` (two to eight colours, darkest first, used as given), else `colour` (`color` also works), else one of 13 `material` presets (`iron`, `gold`, `copper`, `diamond`, `emerald`, `netherite`, `amethyst`, `ruby`, `lapis`, `quartz`, `obsidian`, `stone`, `wood`), else the kind's own. A colour becomes a six-step OKLab ramp (`itemRamp(hex)`) that keeps its hue, with a small warm/cool shift.
 - `seed` picks a variant (gem cut, blade length, ingot pitch, fruit shape); `size` 32 and 64 are whole-pixel scales.
-- `ITEM_ART_ENGINE_VERSION = 1.0.0`; `core/itemart-golden.json` pins 25 hashes; `node scripts/itemart-goldens.mjs` lists moved cases (`--write` to accept them).
+- `ITEM_ART_ENGINE_VERSION = 1.1.0`; `core/itemart-golden.json` pins 25 hashes and `core/itemshape-golden.json` 68; `node scripts/itemart-goldens.mjs` lists moved cases (`--write` to accept them).
 
-`generateItem()` above is unchanged; new work goes into `generateItemPicture()`.
+`generateItem()` above is unchanged but deprecated: use `generate({ kind: 'item', shape })`. `generateItemPicture()` stays as the lower-level call that `generate()` uses.
 
 ## Item motif sheets
 
@@ -283,7 +300,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.6.0`
+Tag: `core-v1.7.0`
 
 ## Next generators
 

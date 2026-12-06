@@ -53,6 +53,7 @@ export {
   ITEM_ART_ENGINE_VERSION,
   ITEM_ART_KINDS,
   ITEM_ART_MATERIALS,
+  ITEM_SHAPES,
   generateItemPicture,
   itemRamp,
   listItemArtKinds,

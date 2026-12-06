@@ -283,22 +283,27 @@ export function listItemThemes(): ItemTheme[];
 export const ITEM_THEMES: ItemTheme[];
 export const ITEM_THEME_ENGINE_VERSION: string;
 
-export type ItemArtKindId =
-  | 'ingot' | 'gem' | 'nugget' | 'dust' | 'shard'
-  | 'sword' | 'dagger' | 'pickaxe' | 'axe' | 'shovel' | 'hoe'
-  | 'fruit' | 'bread' | 'meat' | 'cookie'
-  | 'potion' | 'bottle';
-export interface ItemArtKind { id: ItemArtKindId; name: string; family: 'material' | 'weapon' | 'tool' | 'food' | 'bottle'; colour: string; }
+/** The 34 item shapes MSM names (U7), drawn by generate({ kind: 'item', shape }). */
+export type ItemShapeId =
+  | 'sword' | 'pickaxe' | 'axe' | 'shovel' | 'hoe' | 'spear' | 'mace' | 'knife' | 'boomerang'
+  | 'gem' | 'ingot' | 'disc' | 'spawn_egg' | 'ball' | 'bottle' | 'flask' | 'totem' | 'smithing_template'
+  | 'pattern_sheet' | 'pottery_sherd' | 'fruit' | 'pie' | 'seeds' | 'produce' | 'boat' | 'flag' | 'timer'
+  | 'glider' | 'helmet' | 'chestplate' | 'leggings' | 'boots' | 'horse_armor' | 'wolf_armor';
+export type ItemArtKindId = ItemShapeId | 'nugget' | 'dust' | 'shard' | 'dagger' | 'bread' | 'meat' | 'cookie' | 'potion';
+export interface ItemArtKind { id: ItemArtKindId; name: string; family: 'material' | 'weapon' | 'tool' | 'food' | 'bottle' | 'armour' | 'misc'; colour: string; second?: string; }
 export interface ItemArtMaterial { id: string; name: string; colour: string; }
 export interface ItemArtRecipe {
   kind: ItemArtKindId;
   family: ItemArtKind['family'];
   material: string | null;
   colour: string | null;
+  secondColor: string;
   palette: Palette | null;
   seed: number;
   size: 16 | 32 | 64;
   engineVersion: string;
+  /** Set by generate({ kind: 'item' }). */
+  shape?: ItemArtKindId;
 }
 export interface GeneratedItemPicture { width: number; height: number; rgba: Uint8ClampedArray; recipe: ItemArtRecipe; version: string; }
 /** A deterministic 16 x 16 item picture (32 and 64 are whole-pixel scales). Colour: palette, else colour, else material, else the kind's own. */
@@ -308,9 +313,25 @@ export function generateItemPicture(options?: {
   colour?: string;
   color?: string;
   palette?: Palette;
+  secondColor?: string;
   seed?: number;
   size?: 16 | 32 | 64;
 }): GeneratedItemPicture;
+export const ITEM_SHAPES: ItemShapeId[];
+/** U7: an item picture through generate(). promptColor's light is an offset from mid lightness. */
+export interface ItemGenerateOptions {
+  kind: 'item';
+  shape: ItemArtKindId;
+  tint?: string;
+  colour?: string;
+  promptColor?: PromptColor;
+  secondColor?: string | PromptColor;
+  palette?: Palette;
+  material?: string;
+  seed?: number;
+  size?: 16 | 32 | 64;
+}
+export function generate(options: ItemGenerateOptions): GeneratedItemPicture;
 /** The six-step OKLab ramp item pictures shade a colour with. */
 export function itemRamp(hex: string, steps?: number): number[][];
 export function listItemArtKinds(): ItemArtKind[];
