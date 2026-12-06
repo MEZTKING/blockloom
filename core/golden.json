@@ -1,5 +1,5 @@
 {
-  "engineVersion": "1.0.0",
+  "engineVersion": "2.0.0",
   "seed": 20261124,
   "hash": "sha256",
   "cases": [
@@ -22,6 +22,8 @@
     { "prompt": "grass block", "face": "top", "size": 16, "hash": "fe9cc5691b33438b1e736b477431ae110e87b1e31aaae43ee46bfc115968179f" },
     { "prompt": "oak log", "face": "side", "size": 32, "hash": "327b097b7b401d2ebb7b919f0a505c6cdb2003921fc6df880b1887881c009c25" },
     { "prompt": "terracotta", "face": "bottom", "size": 16, "hash": "50e2b4010bc15d0c3cb473d3df78a1a35b9fe5bb2814bac9d927146396a2a0c1" },
-    { "prompt": "prismarine", "face": "side", "size": 16, "hash": "6438f0a9be0c55acb6f60dea69e1981853b7b9043c6d440dd2249e47fcdaca07" }
+    { "prompt": "prismarine", "face": "side", "size": 16, "hash": "6438f0a9be0c55acb6f60dea69e1981853b7b9043c6d440dd2249e47fcdaca07" },
+    { "prompt": "stone", "face": "side", "size": 16, "tint": "#4b8fe8", "hash": "298bcbc3a8333c776de7ed43fdf2e33d1e18db08f5d84213858c9385668fe6f1" },
+    { "prompt": "oak planks", "face": "top", "size": 16, "tint": "#c41c34", "hash": "d327268d7536949300f825c67ed4415f6ef5005a895e23e9ec8915af48f6a47d" }
   ]
 }

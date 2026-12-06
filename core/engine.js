@@ -1,5 +1,5 @@
 /* Blockloom core texture engine — deterministic, tileable, pixel-first, no DOM. */
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '2.0.0';
 
 const TAU = Math.PI * 2;
 const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
@@ -1119,6 +1119,26 @@ function normalizeModifiers(value) {
   return [...new Set(list.filter((item) => MODIFIER_LABELS[item]))];
 }
 
+/* A tint is an absolute colour; the palette reads a hue, a saturation and a lightness offset
+ * from the material's own base, so the ramp centres on the tint's lightness. */
+function tintToPromptColor(hex, material) {
+  const own = hexToHsl(hex);
+  const base = hexToHsl(material.base);
+  return { hue: own.h, sat: own.s, light: own.l - base.l, tint: hex };
+}
+
+function normalizePromptColor(value) {
+  const hue = Number(value.hue ?? value.h);
+  const sat = Number(value.sat ?? value.s);
+  const light = Number(value.light ?? 0);
+  return {
+    ...value,
+    hue: Number.isFinite(hue) ? hue : 0,
+    sat: Number.isFinite(sat) ? clamp(sat) : 0,
+    light: Number.isFinite(light) ? clamp(light, -1, 1) : 0,
+  };
+}
+
 function resolveRecipe(options = {}) {
   const prompt = cleanPrompt(options.prompt);
   const parsed = parsePrompt(prompt);
@@ -1145,8 +1165,8 @@ function resolveRecipe(options = {}) {
 
   const tint = normalizeHex(supplied.tint ?? options.tint);
   let promptColor = supplied.promptColor && typeof supplied.promptColor === 'object'
-    ? { ...supplied.promptColor }
-    : tint ? hexToHsl(tint) : null;
+    ? normalizePromptColor(supplied.promptColor)
+    : tint ? tintToPromptColor(tint, material) : null;
   let accent = normalizeHex(supplied.accent ?? options.accent ?? parsed.accent);
   if (parsed.color) {
     if (parsed.colorAsAccent) accent ||= parsed.color.hex;

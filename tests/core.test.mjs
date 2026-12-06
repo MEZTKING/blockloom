@@ -95,3 +95,19 @@ test('generateSet returns side, top, and bottom from one recipe', () => {
     assert.deepEqual([...set.faces[face].rgba], [...single.rgba]);
   }
 });
+
+test('a tint colours the ramp instead of turning it black (U1)', async () => {
+  const { tintError, valueCheck } = await import('./quality.mjs');
+  for (const [hex, rgb] of [['#4b8fe8', [0x4b, 0x8f, 0xe8]], ['#c41c34', [0xc4, 0x1c, 0x34]]]) {
+    for (const materialId of ['stone', 'oak_planks', 'sand']) {
+      const texture = generate({ recipe: { materialId }, tint: hex, seed: 5, size: 16 });
+      let dark = 0;
+      for (let i = 0; i < texture.rgba.length; i += 4) {
+        if (texture.rgba[i] + texture.rgba[i + 1] + texture.rgba[i + 2] < 30) dark += 1;
+      }
+      assert.ok(dark < 16, `${materialId} ${hex}: ${dark} black pixels`);
+      assert.ok(tintError(texture, rgb) < 12, `${materialId} ${hex} hue error`);
+      assert.ok(valueCheck(texture).spread > 0.05, `${materialId} ${hex} flat`);
+    }
+  }
+});
