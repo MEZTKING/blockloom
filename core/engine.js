@@ -371,7 +371,7 @@ function mixRgb(a, b, t) {
   ];
 }
 
-import { generateItemPicture } from './itemart.js';
+import { generateItemPicture, generatePlantSprite } from './itemart.js';
 import {
   COLOR_WORDS,
   FINISHES,
@@ -1590,6 +1590,7 @@ export function promptColorFromTint(hex, materialId) {
  */
 export function generate(options = {}) {
   if (options.kind === 'item') return generateItemShape(options);
+  if (options.kind === 'plant') return generatePlantShape(options);
   const recipe = resolveRecipe(options);
   const texture = renderTextureBuffer({
     materialId: recipe.materialId,
@@ -1649,6 +1650,27 @@ function generateItemShape(options) {
     size: pick('size'),
   });
   return { ...picture, recipe: { ...picture.recipe, kind: 'item', shape: picture.recipe.kind } };
+}
+
+/* U13: generate({ kind: 'plant', shape, stage, tint | promptColor | colour | palette, secondColor }). */
+function generatePlantShape(options) {
+  const supplied = options.recipe && typeof options.recipe === 'object' ? options.recipe : {};
+  const pick = (key) => supplied[key] ?? options[key];
+  const hexOf = (value) => {
+    if (typeof value === 'string') return normalizeHex(value);
+    if (!value || typeof value !== 'object') return null;
+    const pc = normalizePromptColor(value);
+    return `#${hslToRgb(pc.hue, pc.sat, clamp(0.5 + pc.light)).map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  };
+  return generatePlantSprite({
+    shape: pick('shape'),
+    stage: pick('stage'),
+    colour: hexOf(pick('tint')) || hexOf(pick('colour') ?? pick('color')) || hexOf(pick('promptColor')),
+    secondColor: hexOf(pick('secondColor')),
+    palette: normalizePalette(pick('palette')),
+    seed: pick('seed'),
+    size: pick('size'),
+  });
 }
 
 export function generateSet(options = {}) {

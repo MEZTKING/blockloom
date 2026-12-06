@@ -1,4 +1,4 @@
-# @blockloom/core v1.9.0
+# @blockloom/core v1.10.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.9.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.10.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.9.0/blockloom-core-1.9.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.10.0/blockloom-core-1.10.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -144,6 +144,15 @@ generate({ kind: 'item', shape: 'crossbow_firework' }); // a slot id names the s
 ```
 
 `ITEM_STATES` lists them: `bow` (`standby`, `pulling_0` to `pulling_2`), `crossbow` (`standby`, `pulling_0` to `pulling_2`, `arrow`, `firework`) and `shield` (`standby`). The frame (bow limbs and grip, crossbow stock and prod, the shield) is painted last, so its pixels are identical in every state; only the string and what it holds move. `itemFrameMask(shape)` returns those pixels. `core/itemstate-golden.json` pins every state in two colours.
+
+## Plant and fixture sprites (U13)
+
+```js
+generate({ kind: 'plant', shape: 'crop', stage: 2, tint: '#6aa83a', secondColor: '#e0c040' });
+generate({ kind: 'plant', shape: 'berry_bush_age_3' }); // a slot id names the stage too
+```
+
+`PLANT_KINDS` lists them: `sapling`, `crop` (stages 0 to 3, the same plant growing), `strand`, `stalk`, `lichen` (two colours), `dripleaf`, `pot`, `berry_bush` (ages 0 to 3), `torch`, `lantern`, `chain` and `candle`. They are cut-outs that sit in the world, so they have no outline; `strand`, `stalk` and `chain` run off the top and bottom edges so they join when stacked. Colour works as for items (`tint`, `colour`, `promptColor`, `palette`, `secondColor`). `core/plant-golden.json` pins every shape and stage in two colours.
 
 ## Skins on box layouts (U9)
 
@@ -333,7 +342,7 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.9.0`
+Tag: `core-v1.10.0`
 
 ## Next generators
 

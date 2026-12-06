@@ -843,3 +843,175 @@ export function generateItemPicture(options = {}) {
     version: ITEM_ART_ENGINE_VERSION,
   };
 }
+
+/* ---------- U13: plant and crop sprites (cut-outs, no outline, may reach the edge) ---------- */
+
+const STEM = '#4f8a32';
+const SOIL = '#7a5236';
+
+/* A leaf: an ellipse along a direction, lit on its upper side. */
+function leaf(cx, cy, length, width, angle) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return (x, y) => {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+    const u = dx * c + dy * s, v = -dx * s + dy * c;
+    return (u / length) ** 2 + (v / width) ** 2 <= 1;
+  };
+}
+
+const PLANT_STAGES = {
+  crop: [0, 1, 2, 3],
+  berry_bush: [0, 1, 2, 3],
+};
+
+const PLANTS = {
+  sapling(c, { main, seed }) {
+    const lean = (hash(1, 2, seed) - 0.5) * 1.2;
+    fill(c, stroke([8, 15.5], [8 + lean, 9], 0.55), itemRamp('#6a4a2a'));
+    const leaves = [[8 + lean, 6.5, 3.2, 2.6], [5.6 + lean, 8.6, 2.4, 1.8], [10.4 + lean, 8.4, 2.4, 1.8], [8 + lean, 3.8, 2, 1.8]];
+    fill(c, union(...leaves.map(([x, y, rx, ry]) => ellipse(x, y, rx, ry))), main, (x, y) => (hash(x, y, seed + 3) > 0.8 ? 0.2 : null));
+  },
+  crop(c, { main, second, stage, seed }) {
+    // The same plant growing: more and taller stems each stage, heads from stage 2.
+    const height = [4, 7, 10, 12][stage];
+    const stems = [3, 5, 7, 7][stage];
+    for (let k = 0; k < stems; k++) {
+      const x = 1.5 + (13 / Math.max(1, stems - 1)) * k + (hash(k, 3, seed) - 0.5);
+      const top = 16 - height + hash(k, 4, seed) * 2;
+      fill(c, stroke([x, 16], [x + (hash(k, 5, seed) - 0.5) * 1.5, top], 0.45), main, () => 0.45);
+      if (stage >= 1) fill(c, leaf(x + 1.1, 16 - height * 0.45, 1.6, 0.6, -0.6), main, () => 0.7);
+      if (stage >= 2) fill(c, ellipse(x, top, 0.9, stage === 3 ? 1.6 : 1.1), stage === 3 ? second : main, () => (stage === 3 ? 0.65 : 0.8));
+    }
+  },
+  strand(c, { main, seed }) {
+    // Hanging strands that run off the top and bottom edges, so the sprite stacks.
+    for (let k = 0; k < 4; k++) {
+      const x0 = 2.5 + k * 3.6 + (hash(k, 6, seed) - 0.5);
+      fill(c, (x, y) => Math.abs(x + 0.5 - (x0 + Math.sin((y + 0.5) / 16 * Math.PI * 2 + k) * 1.1)) <= 0.55, main, (x, y) => ((y + k * 3) % 5 === 0 ? 0.85 : 0.45));
+    }
+  },
+  stalk(c, { main }) {
+    // A segmented stalk that stacks vertically, with joints and a side leaf.
+    fill(c, polygon([[6, 0], [10, 0], [10, 16], [6, 16]]), main, (x, y) => (y % 8 === 0 ? 0.15 : x === 6 ? 0.8 : x === 9 ? 0.35 : 0.55));
+    fill(c, leaf(12, 5, 2.6, 0.9, -0.5), main, () => 0.7);
+    fill(c, leaf(4, 12, 2.6, 0.9, 0.5), main, () => 0.6);
+  },
+  lichen(c, { main, second, seed }) {
+    // Flat growth across a face: clumps in the first colour flecked with the second.
+    const clumps = [[4, 4], [11, 5], [6, 11], [12, 12], [8, 8]];
+    const mask = union(...clumps.map(([x, y], k) => ellipse(x, y, 2.2 + hash(k, 7, seed), 1.8 + hash(k, 8, seed))));
+    fill(c, mask, main);
+    lightPass(c);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      if (mask(x, y) && hash(x, y, seed + 9) > 0.72) { c.ramp[i] = second; c.lit[i] = 0; c.t[i] = 0.7; }
+    }
+  },
+  dripleaf(c, { main }) {
+    fill(c, stroke([8, 16], [8, 6], 0.55), main, () => 0.4);
+    fill(c, (x, y) => ellipse(8, 5.5, 6.6, 3)(x, y) && y + 0.5 <= 7, main, (x, y) => (y <= 4 ? 0.85 : 0.6));
+  },
+  pot(c, { main }) {
+    fill(c, polygon([[4.5, 9], [11.5, 9], [10.6, 15.6], [5.4, 15.6]]), main, (x) => (x < 7 ? 0.7 : 0.45));
+    fill(c, polygon([[4, 8], [12, 8], [12, 9.6], [4, 9.6]]), main, () => 0.8);
+    fill(c, polygon([[5, 8.6], [11, 8.6], [11, 9.2], [5, 9.2]]), itemRamp(SOIL), () => 0.3);
+  },
+  berry_bush(c, { main, second, stage, seed }) {
+    const size = [3.6, 5, 6.2, 6.8][stage];
+    const bush = union(ellipse(8, 16 - size * 0.8, size, size * 0.8), ellipse(5, 15.5 - size * 0.5, size * 0.6, size * 0.6), ellipse(11, 15.5 - size * 0.5, size * 0.6, size * 0.6));
+    fill(c, bush, main, (x, y) => (hash(x, y, seed + 11) > 0.82 ? 0.2 : null));
+    if (stage >= 2) {
+      const berries = stage === 3 ? 7 : 3;
+      for (let k = 0; k < berries; k++) {
+        const bx = 3 + hash(k, 12, seed) * 10, by = 16 - size * 1.3 + hash(k, 13, seed) * size;
+        fill(c, (x, y) => bush(x, y) && Math.abs(x + 0.5 - bx) < 0.9 && Math.abs(y + 0.5 - by) < 0.9, second, (x, y) => (x + y) % 2 ? 0.8 : 0.5);
+      }
+    }
+  },
+  torch(c, { main, second }) {
+    fill(c, polygon([[7, 6], [9, 6], [9, 16], [7, 16]]), itemRamp('#7a5430'), (x) => (x === 7 ? 0.7 : 0.4));
+    fill(c, polygon([[7, 4], [9, 4], [9, 6], [7, 6]]), second, () => 0.6);
+    fill(c, (x, y) => (x === 7 || x === 8) && y === 3, main, () => 0.95);
+  },
+  lantern(c, { main, second }) {
+    fill(c, polygon([[7, 1], [9, 1], [9, 3], [7, 3]]), itemRamp('#5a5a62'), () => 0.4);
+    fill(c, polygon([[5, 3], [11, 3], [11, 13], [5, 13]]), itemRamp('#3e3e46'), (x, y) => (y === 3 || y === 12 ? 0.7 : 0.35));
+    fill(c, polygon([[6, 5], [10, 5], [10, 11], [6, 11]]), main, (x, y) => (x === 7 && y <= 8 ? 0.98 : 0.7));
+    fill(c, polygon([[6, 4], [10, 4], [10, 5], [6, 5]]), second, () => 0.5);
+  },
+  chain(c, { main }) {
+    // Alternating links facing and edge-on, running off both edges so it stacks.
+    for (let k = 0; k < 4; k++) {
+      const y0 = k * 4;
+      if (k % 2 === 0) fill(c, minus(ellipse(8, y0 + 2, 1.9, 2.6), ellipse(8, y0 + 2, 0.7, 1.3)), main, (x) => (x < 8 ? 0.8 : 0.45));
+      else fill(c, polygon([[7.4, y0 - 0.6], [8.6, y0 - 0.6], [8.6, y0 + 4.6], [7.4, y0 + 4.6]]), main, () => 0.55);
+    }
+  },
+  candle(c, { main, second }) {
+    fill(c, polygon([[6.5, 8], [9.5, 8], [9.5, 16], [6.5, 16]]), main, (x) => (x === 6 ? 0.8 : x === 9 ? 0.4 : 0.6));
+    fill(c, stroke([8, 8], [8, 6.6], 0.4), itemRamp('#3a3a3a'), () => 0.2);
+    fill(c, ellipse(8, 5.2, 0.9, 1.4), second, (x, y) => (y >= 5 ? 0.6 : 0.95));
+  },
+};
+
+export const PLANT_KINDS = [
+  { id: 'sapling', colour: '#4f9a3a' },
+  { id: 'crop', colour: '#6aa83a', second: '#e0c040', stages: 4 },
+  { id: 'strand', colour: '#4a8a3a' },
+  { id: 'stalk', colour: '#7ab04a' },
+  { id: 'lichen', colour: '#7a9a6a', second: '#c8d0a0' },
+  { id: 'dripleaf', colour: '#5aa040' },
+  { id: 'pot', colour: '#a8603e' },
+  { id: 'berry_bush', colour: '#3e7a3a', second: '#c0303a', stages: 4 },
+  { id: 'torch', colour: '#fff0a0', second: '#f0a030' },
+  { id: 'lantern', colour: '#f0c060', second: '#5a5a62' },
+  { id: 'chain', colour: '#6a6a78' },
+  { id: 'candle', colour: '#e8dcc0', second: '#f0b040' },
+];
+const PLANT_BY_ID = new Map(PLANT_KINDS.map((kind) => [kind.id, kind]));
+
+/* 'crop_stage2' -> ['crop', 2]; 'berry_bush_age_3' -> ['berry_bush', 3]. */
+function splitPlantStage(id, stage) {
+  const match = /^(.*?)(?:_stage|_age_?)(\d)$/.exec(id);
+  const base = match ? match[1] : id;
+  const raw = match ? Number(match[2]) : Number(stage);
+  const kind = PLANT_BY_ID.get(base) || PLANT_KINDS[0];
+  const stages = kind.stages || 1;
+  return [kind, stages > 1 ? Math.max(0, Math.min(stages - 1, Number.isFinite(raw) ? Math.round(raw) : stages - 1)) : null];
+}
+
+/**
+ * Draw a cut-out plant or fixture sprite (16 x 16; 32 and 64 are whole-pixel scales). No outline:
+ * these sit in the world. Shapes that stack (strand, stalk, chain) run off the top and bottom.
+ */
+export function generatePlantSprite(options = {}) {
+  const [kind, stage] = splitPlantStage(String(options.kind ?? options.shape ?? ''), options.stage);
+  const colour = normalizeHex(options.colour ?? options.color) || kind.colour;
+  const secondColour = normalizeHex(options.secondColor ?? options.secondColour) || kind.second || darker(colour);
+  const palette = Array.isArray(options.palette) && options.palette.length >= 2 && options.palette.length <= 8
+    && options.palette.every((hex) => normalizeHex(hex)) ? options.palette.map((hex) => normalizeHex(hex)) : null;
+  const seed = Math.max(1, Math.min(999999999, Math.round(Number(options.seed) || 1)));
+  const requested = Math.round(Number(options.size) || 16);
+  const size = requested <= 16 ? 16 : requested <= 32 ? 32 : 64;
+  const canvas = createCanvas();
+  PLANTS[kind.id](canvas, {
+    main: palette ? palette.map(hexToRgb) : itemRamp(colour),
+    second: itemRamp(secondColour),
+    stage: stage ?? 0,
+    seed,
+  });
+  const native = render(canvas, seed, { outline: false });
+  const scale = size / N;
+  const rgba = new Uint8ClampedArray(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const from = (Math.floor(y / scale) * N + Math.floor(x / scale)) * 4;
+    rgba.set(native.subarray(from, from + 4), (y * size + x) * 4);
+  }
+  return {
+    width: size,
+    height: size,
+    rgba,
+    recipe: { kind: 'plant', shape: kind.id, stage, colour: palette ? null : colour, secondColor: secondColour, palette, seed, size, engineVersion: ITEM_ART_ENGINE_VERSION },
+    version: ITEM_ART_ENGINE_VERSION,
+  };
+}

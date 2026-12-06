@@ -1,6 +1,6 @@
 {
   "name": "@blockloom/core",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Deterministic, DOM-free Minecraft texture generation core for Blockloom and other apps.",
   "type": "module",
   "main": "./index.js",
@@ -34,6 +34,9 @@
     },
     "./skin-golden.json": {
       "default": "./skin-golden.json"
+    },
+    "./plant-golden.json": {
+      "default": "./plant-golden.json"
     }
   },
   "files": [
@@ -50,6 +53,7 @@
     "itemstate-golden.json",
     "skins.js",
     "skin-golden.json",
+    "plant-golden.json",
     "golden.json",
     "item-golden.json",
     "itemtheme-golden.json",

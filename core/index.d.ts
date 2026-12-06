@@ -387,3 +387,25 @@ export function skinFaces(box: SkinBox): { face: SkinFace; x: number; y: number;
 export const SKIN_LAYOUTS: Record<'humanoid' | 'quadruped', { width: number; height: number; boxes: SkinBox[] }>;
 export const SKIN_COATS: SkinCoat[];
 export const SKIN_ENGINE_VERSION: string;
+
+/** U13: cut-out plant and fixture sprites. */
+export type PlantShape = 'sapling' | 'crop' | 'strand' | 'stalk' | 'lichen' | 'dripleaf' | 'pot' | 'berry_bush' | 'torch' | 'lantern' | 'chain' | 'candle';
+export interface PlantKind { id: PlantShape; colour: string; second?: string; stages?: number; }
+export interface PlantRecipe { kind: 'plant'; shape: PlantShape; stage: number | null; colour: string | null; secondColor: string; palette: Palette | null; seed: number; size: 16 | 32 | 64; engineVersion: string; }
+export interface GeneratedPlant { width: number; height: number; rgba: Uint8ClampedArray; recipe: PlantRecipe; version: string; }
+export interface PlantGenerateOptions {
+  kind: 'plant';
+  /** A plant, or a slot id with its stage such as 'crop_stage2' or 'berry_bush_age_3'. */
+  shape: PlantShape | string;
+  stage?: 0 | 1 | 2 | 3;
+  tint?: string;
+  colour?: string;
+  promptColor?: PromptColor;
+  secondColor?: string | PromptColor;
+  palette?: Palette;
+  seed?: number;
+  size?: 16 | 32 | 64;
+}
+export function generate(options: PlantGenerateOptions): GeneratedPlant;
+export function generatePlantSprite(options?: Omit<PlantGenerateOptions, 'kind' | 'promptColor' | 'tint'> & { kind?: string }): GeneratedPlant;
+export const PLANT_KINDS: PlantKind[];

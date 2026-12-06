@@ -1,5 +1,17 @@
 # Changelog
 
+## @blockloom/core 1.10.0 (tag `core-v1.10.0`)
+
+Adds only; no golden moved. Item art stays at 1.1.0; plant sprites share its version.
+
+### Added
+
+- **`generate({ kind: 'plant', shape, stage, ... })` (U13).** It draws `sapling`, `crop` (stages 0 to 3), `strand`, `stalk`, `lichen` (two colours), `dripleaf`, `pot`, `berry_bush` (ages 0 to 3), `torch`, `lantern`, `chain` and `candle`.
+  - These are cut-out sprites with no outline. Strands, stalks and chains run off the top and bottom edges so they join when stacked.
+  - Slot ids such as `crop_stage2` or `berry_bush_age_3` work as the shape.
+  - `PLANT_KINDS` lists the shapes, and `generatePlantSprite()` is the lower-level call.
+- **`core/plant-golden.json`** pins 36 cases. Tests check that crops and bushes grow from stage to stage, and that stacking shapes reach both edges.
+
 ## @blockloom/core 1.9.0 (tag `core-v1.9.0`)
 
 New skin engine **1.0.0**. The block engine (2.0.0) and item art (1.1.0) are unchanged; this release only adds, and no golden moved.

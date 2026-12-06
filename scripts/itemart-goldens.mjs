@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ITEM_ART_ENGINE_VERSION, ITEM_SHAPES, ITEM_STATES, generate, generateItemPicture } from '../core/index.js';
+import { ITEM_ART_ENGINE_VERSION, ITEM_SHAPES, ITEM_STATES, PLANT_KINDS, generate, generateItemPicture } from '../core/index.js';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const write = process.argv.includes('--write');
@@ -26,10 +26,19 @@ function stateCases() {
   ]));
 }
 
+function plantCases() {
+  return PLANT_KINDS.flatMap((kind) => (kind.stages ? Array.from({ length: kind.stages }, (_, stage) => stage) : [undefined])
+    .flatMap((stage) => [
+      { shape: kind.id, ...(stage === undefined ? {} : { stage }) },
+      { shape: kind.id, ...(stage === undefined ? {} : { stage }), tint: '#c41c34' },
+    ]));
+}
+
 const files = [
   { file: 'core/itemart-golden.json', draw: (o, seed) => generateItemPicture({ ...o, seed }) },
   { file: 'core/itemshape-golden.json', draw: (o, seed) => generate({ kind: 'item', ...o, seed }), cases: shapeCases },
   { file: 'core/itemstate-golden.json', draw: (o, seed) => generate({ kind: 'item', ...o, seed }), cases: stateCases },
+  { file: 'core/plant-golden.json', draw: (o, seed) => generate({ kind: 'plant', ...o, seed }), cases: plantCases },
 ];
 
 let total = 0;
