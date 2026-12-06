@@ -1,0 +1,81 @@
+# Changelog
+
+## @blockloom/core 1.6.0 (tag `core-v1.6.0`, 2026-12-06)
+
+Block engine **2.0.0** (was 1.0.0 up to core 1.5.0). Item pictures are new at **1.0.0**. `generateItem()` (item engine 1.0.0), the item motif sheets (1.0.0) and the theme sheets (1.0.0) did not change.
+
+### Fixed
+
+- **`generate({ tint })` drew every pixel black (U1).** The tint became `{ h, s, l }`, while the palette reads `{ hue, sat, light }`. A tint now resolves to `{ hue, sat, light, tint }`, with `light` measured from the material's base lightness. The bridge had its own conversion, which measured from 0.5; it now uses the core's.
+- **Grey tints added colour (U5).** Every tint was lifted to at least 0.24 saturation. A `promptColor` under 0.12 saturation (`GREY_TINT_SATURATION`) now only darkens or lightens, and no step becomes more colourful (in OKLab chroma) than the material's own.
+- **Light tints flattened faces.** Ramps that ran past white or black merged several steps into one colour; they now keep every step distinct. A tinted oak_log side had 3 colours and a lightness spread of 0.04; it now has 6 to 8 and 0.19.
+- **Tinted grass side.** The tint used to colour the soil; now it colours the grass fringe with the same ramp as the top, and the soil stays soil.
+- **Tint hue.** Tinted ramps hold the OKLab hue of the colour asked at every step. The worst hue error over MSM's four theme colours is now about 1° for every material except the grass side, whose soil stays untinted on purpose (it was up to 73° on oxidised copper and 9° on the log side).
+- **A brick crossing the tile edge** took two tones; it now takes one.
+
+### Changed (output moved)
+
+Measured with MSM's checks (worst over own colours, Ruby, Frost, Moss and Amber, seeds 1 to 4, three finishes, 16 px, side face):
+
+| face | colours | spread | seam (worst picture) | speckle | tint error ° | pixels seen |
+|---|---|---|---|---|---|---|
+| copper_block | 19–96 → 4–5 | 0.04 → 0.17 | 0.37 → 0.54 | 0.02 → 0.07 | 8.7 → 0.5 | |
+| exposed_copper | 21–100 → 6–7 | 0.03 → 0.13 | 0.39 → 0.56 | 0.02 → 0.05 | 22.8 → 0.7 | |
+| weathered_copper | 11–98 → 5–7 | 0.03 → 0.09 | 0.40 → 0.82 | 0.02 → 0.06 | 41.5 → 0.8 | |
+| oxidized_copper | 8–57 → 4–7 | 0.03 → 0.10 | 0.41 → 0.67 | 0.02 → 0.02 | 73.3 → 1.1 | |
+| oak_log | 3–5 → 6–8 | 0.04 → 0.19 | 0.75 → 0.36 | 0.00 → 0.01 | 9.1 → 0.9 | |
+| leaves_cutout | 5–8 → 5–8 | 0.11 → 0.11 | 0.75 → 0.56 | 0.09 → 0.04 | 3.9 → 0.2 | 93 → 171 |
+| stone | 4–7 → 6–8 | 0.09 → 0.15 | 0.64 → 0.72 | 0.04 → 0.01 | 4.8 → 0.4 | |
+| sand | 3–5 → 5–6 | 0.07 → 0.14 | 0.61 → 0.52 | 0.01 → 0.03 | 5.5 → 0.8 | |
+| gravel | 5–8 → 8 | 0.11 → 0.21 | 0.55 → 1.00 | 0.04 → 0.04 | 2.2 → 1.0 | |
+| cobblestone | 19–23 → 21–23 | 0.26 → 0.30 | 0.37 → 1.00 | 0.04 → 0.04 | 5.9 → 4.2 | |
+| bricks | 31–35 → 31–34 | 0.29 → 0.29 | 0.48 → 1.00 | 0.01 → 0.01 | 2.6 → 1.7 | |
+
+The seam column is the worst single picture. For a face with sparse, strong features (bark ridges, sheen bands, leaf gaps) that number mostly reflects how few edge pairs one picture has. Averaged over 100 seeds, the per-picture score is 0.90 for oak_log and 0.95 for copper_block. `tests/tiling.test.mjs` checks the tiling structurally.
+
+- **Copper (all four stages):** a sheet with a diagonal sheen and small hammer marks, on a short ramp of at most seven colours. Patina comes from its own ramp, gathers in creases, spreads with each stage (about 19%, 58% and 93% of the face) and follows the tint. A despeckle pass that respects the tile wrap keeps short ramps clean.
+- **leaves_cutout:** overlapping leaf clumps lit from the top left, with see-through gaps, instead of one stray shape.
+- **oak_log side:** wandering vertical bark ridges with dark crevices and lit edges.
+- **Stone, dirt, sand, grass top and gravel** each have their own structure, so they stay apart in a tint: chiselled dashes, crumbly clods with paired crumbs, diagonal ripples, blade strokes, and outlined pebbles.
+- **Ores:** veins are lit in zones instead of a per-pixel checker. Veins of radius two or more cast an unbroken dark shadow on the lower right, so they read on light and cold-tinted rock. Ore speckle is lower than before for every ore (gold 0.15 → 0.09, lapis 0.19 → 0.16).
+- **Flecks** take the accent step that stands out from the rock under them, so they stay visible on cold tints.
+- **Phase:** cell lattices sit half a cell off, and bricks, planks and prismarine half a unit off, so the tile edge runs through features. The repeat looks the same.
+
+### Added
+
+- **`palette` (U2):** two to eight `#rrggbb` colours, darkest first, used by every renderer as its ramp.
+- **Deepslate ores (U3):** `deepslate_gold_ore`, `deepslate_diamond_ore`, `deepslate_redstone_ore`, `deepslate_emerald_ore`, `deepslate_copper_ore` and `deepslate_lapis_ore` (`host: 'deepslate'`), with prompt words and resource-pack paths. That makes 96 materials.
+- **`depth`, `dither` and `clutter` (U4):** each from 0 to 3, each replacing that part of the finish.
+- **Tiling test (U6):** `tests/tiling.test.mjs` covers every material, face and finish. `tests/quality.mjs` holds the OKLab checks.
+- **Item pictures:** `generateItemPicture()`, `listItemArtKinds()`, `listItemArtMaterials()`, `itemRamp()` and `ITEM_ART_ENGINE_VERSION` (1.0.0). It draws 17 kinds of clean-room 16×16 item, pinned by `core/itemart-golden.json`.
+- **Exports:** `promptColorFromTint(hex, materialId)` and `GREY_TINT_SATURATION`. Types for all of the above are in `index.d.ts`.
+- **Golden tooling:** `scripts/core-goldens.mjs` and `scripts/itemart-goldens.mjs` list the cases that moved; `--write` accepts them knowingly.
+
+### Goldens
+
+`core/golden.json` (engine 2.0.0, seed 20261124) has 25 cases, 5 of them new: tinted stone, tinted oak planks top, deepslate diamond ore, palette cobblestone, and oak planks with depth 1.6, dither 0 and clutter 2.
+
+Of the 20 cases from engine 1.0.0, 18 moved:
+
+| case | why |
+|---|---|
+| mossy cobblestone with tiny cyan crystals | cell phase |
+| cracked deepslate with glowing amber veins | crack phase, fleck contrast |
+| frosted oak planks (32) | board phase |
+| ancient gilded stone (top) | new stone structure |
+| red stained glass | colour words hold their OKLab hue |
+| oxidized copper block | new copper |
+| cutout leaves | new leaves |
+| iron block (top, 32) | ramp no longer clips at white |
+| blue concrete | colour words hold their OKLab hue |
+| nether bricks | ramp no longer clips at black; brick phase |
+| rugged sand | new sand structure |
+| smooth snow (32) | ramp no longer clips at white |
+| ice | cell phase |
+| gold ore | stone structure, vein shading and shadow |
+| white wool | grey colour word no longer tints it green; ramp no longer clips |
+| grass block (top) | blade strokes |
+| oak log (side, 32) | bark ridges |
+| prismarine | slab phase |
+
+Two kept their hash: **diamond block** and **terracotta (bottom)**.

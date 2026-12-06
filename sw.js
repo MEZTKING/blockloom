@@ -27,6 +27,7 @@ const ASSETS = [
   './js/drafts.js',
   './js/itemthemes.js',
   './core/itemthemes.js',
+  './core/itemart.js',
   './js/anypack.js',
   './js/ai.js',
   './js/finisher.js',

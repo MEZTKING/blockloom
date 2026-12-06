@@ -26,7 +26,7 @@ npm run check # tests + syntax checks for every module
 
 **Live procedural demo:** [meztking.github.io/blockloom](https://meztking.github.io/blockloom/) — the static Pages build omits the Node server, so AI is disabled there by design. The finisher, import, local library, offline cache, and all client-side exports work.
 
-**Core package:** [@blockloom/core v1.5.0](https://github.com/MEZTKING/blockloom/releases/tag/core-v1.5.0) — DOM-free block + item generator, 90 recipes, types, and worker docs.
+**Core package:** [@blockloom/core v1.6.0](https://github.com/MEZTKING/blockloom/releases/tag/core-v1.6.0) — DOM-free block + item generator, 96 recipes, item pictures, types, and worker docs. What changed: [CHANGELOG.md](CHANGELOG.md).
 
 **Integration handoff:** [issue #1](https://github.com/MEZTKING/blockloom/issues/1) — shared coordination channel for MCSuperMods.
 
@@ -262,7 +262,7 @@ Blank and guided Java 26.3 templates are available from the Universal Packer:
 
 ## Texture generation
 
-- 90 data-driven recipes across stone, earth, wood, glass, wool, concrete, metal, ore, and nether/end families.
+- 96 data-driven recipes across stone, earth, wood, glass, wool, concrete, metal, ore, deepslate ore, and nether/end families.
 - A **Celestial prompt theme** for heaven/sky-city prompts, resolving to pale Marble with blue veining.
 - **Theme motif sheets** for Brass Checker, Gold Marble, Aztec Temple, and Celestial — 16 distinct motifs per palette.
 - **Item motif sheets**: Royal Sword, Runic Pickaxe, Jade Axe, Celestial Bow, Rune Shield — 16 component-built 16×16 sprites per family, with PNG and item-pack export.
@@ -488,7 +488,7 @@ blockloom_resourcepack_<n>blocks_<date>.zip          # multi-block
 
 Drop the zip into `.minecraft/resourcepacks/`, then enable **Blockloom** in Options → Resource Packs. It overrides existing vanilla block texture paths; it does not create a new block.
 
-- All 90 recipes map to their actual vanilla texture paths; the builder exposes 89 target descriptors grouped by family.
+- All 96 recipes map to their actual vanilla texture paths; the builder exposes 95 target descriptors grouped by family.
 - Grass includes top, side, and a transparent side overlay so the authored side is not double-tinted. With a 1.21+/1.21.9+ profile, **Untint grass top** adds an official-style grass model with `tintindex` removed.
 - Oak leaves always keep vanilla's biome tint, so in-game colour may differ.
 - Logs receive side + top textures.
@@ -569,7 +569,7 @@ screenshots/        preview images
 `npm test` runs a dependency-free suite with the Node test runner:
 
 - prompt parsing for materials, tints, accents, and effects,
-- all 90 block materials across side/top/bottom faces,
+- all 96 block materials across side/top/bottom faces,
 - deterministic item/weapon sprites, item golden hashes, and target IDs,
 - item PNG and item-pack export paths,
 - RGBA completeness and deterministic seeds,

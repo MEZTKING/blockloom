@@ -1,4 +1,4 @@
-# @blockloom/core v1.2.0
+# @blockloom/core v1.6.0
 
 Deterministic Minecraft texture generation with **no DOM, canvas, network, or AI dependency**.
 
@@ -6,10 +6,10 @@ It is the same engine used by the Blockloom app, local bridge, and CLI. Same inp
 
 ## Install / import
 
-The package lives in [`core/`](../core) and is published with the `core-v1.5.0` tag. Install the release tarball:
+The package lives in [`core/`](../core) and is published with the `core-v1.6.0` tag. Install the release tarball:
 
 ```bash
-npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.5.0/blockloom-core-1.5.0.tgz
+npm install https://github.com/MEZTKING/blockloom/releases/download/core-v1.6.0/blockloom-core-1.6.0.tgz
 ```
 
 Or copy `core/` into your project. It is plain ESM with no dependencies.
@@ -69,6 +69,30 @@ generate({
 
 `prompt` and `recipe` can be combined; explicit recipe fields win.
 
+### Colour: `tint`, `promptColor` and `palette`
+
+```js
+generate({ recipe: 'stone', tint: '#4b8fe8' });          // move the ramp to a colour
+generate({ recipe: { materialId: 'stone', promptColor: { hue: 214, sat: 0.77, light: 0.08 } } });
+generate({ recipe: 'cobblestone', palette: ['#1b2a3a', '#2f5d62', '#5e8b7e', '#a7c4bc', '#dfeeea'] });
+```
+
+- `tint` is an absolute `#rrggbb`. It resolves to a `promptColor` whose `light` is an offset from the material's own base lightness, so the ramp centres on the tint's lightness. `promptColorFromTint(hex, materialId)` returns the same object for your own use.
+- Every step of a tinted ramp holds the OKLab hue of the colour asked, so the face reads as that colour from shade to light.
+- A `promptColor` with `sat` under `GREY_TINT_SATURATION` (0.12) is a grey: it only darkens or lightens, and no step becomes more colourful than the material's own.
+- On a grass block the tint colours the grass on the top and on the side's fringe alike; the soil under the fringe keeps its own colour.
+- `palette` is a person's own ramp: two to eight `#rrggbb` colours, darkest first. Every renderer draws with it in place of the material's ramp (copper uses it for metal and patina). A malformed palette is ignored and recorded as `null`. Accents (ore veins, overlays) keep their own colours.
+
+### The finish's parts: `depth`, `dither`, `clutter`
+
+A finish sets four multipliers (`FINISH_CONFIG`). `depth`, `dither` and `clutter` can each be given on their own, from 0 to 3, and replace that part of the finish; left out, the finish's own value applies. `grain` works as before (0 to 100).
+
+```js
+generate({ recipe: 'oak_planks', finish: 'balanced', depth: 1.6, dither: 0, clutter: 2 });
+```
+
+All of these are recorded in the resolved `recipe` (`palette`, `depth`, `dither`, `clutter` are `null` when not given).
+
 ### Weapons and items
 
 ```js
@@ -86,6 +110,25 @@ item.version;          // ITEM_ENGINE_VERSION
 ```
 
 Item sprites are deterministic 16×16 templates scaled to 16/32/64. `core/item-golden.json` pins 12 item hashes. `ITEM_ENGINE_VERSION` is separate from the block `ENGINE_VERSION`.
+
+## Item pictures
+
+```js
+import { generateItemPicture, listItemArtKinds, listItemArtMaterials } from '@blockloom/core';
+
+generateItemPicture({ kind: 'ingot', material: 'gold', seed: 3 });
+generateItemPicture({ kind: 'potion', colour: '#4fb04f' });
+generateItemPicture({ kind: 'gem', palette: ['#101820', '#30485a', '#6a8ca0', '#c8dce6'], size: 32 });
+```
+
+17 kinds of transparent 16×16 item: `ingot`, `gem`, `nugget`, `dust`, `shard` (materials); `sword`, `dagger` (weapons); `pickaxe`, `axe`, `shovel`, `hoe` (tools); `fruit`, `bread`, `meat`, `cookie` (food); `potion`, `bottle` (bottles).
+
+- Shapes are built from polygons, thick strokes and ellipses, outlined and lit from the top left. They are drawn in this code, clean-room: no pixels come from any game's textures.
+- Colour: `palette` (two to eight colours, darkest first, used as given), else `colour` (`color` also works), else one of 13 `material` presets (`iron`, `gold`, `copper`, `diamond`, `emerald`, `netherite`, `amethyst`, `ruby`, `lapis`, `quartz`, `obsidian`, `stone`, `wood`), else the kind's own. A colour becomes a six-step OKLab ramp (`itemRamp(hex)`) that keeps its hue, with a small warm/cool shift.
+- `seed` picks a variant (gem cut, blade length, ingot pitch, fruit shape); `size` 32 and 64 are whole-pixel scales.
+- `ITEM_ART_ENGINE_VERSION = 1.0.0`; `core/itemart-golden.json` pins 25 hashes; `node scripts/itemart-goldens.mjs` lists moved cases (`--write` to accept them).
+
+`generateItem()` above is unchanged; new work goes into `generateItemPicture()`.
 
 ## Item motif sheets
 
@@ -144,11 +187,11 @@ This is the first theme-specific path. It is not yet a full 16-motif architectur
 parsePrompt('oxidized copper block');
 // { materialId: 'oxidized_copper', modifiers: [], color: null, ... }
 
-listMaterials(); // 90 recipes: stone, glass, stained glass, wool, concrete, metals, copper stages, leaves…
+listMaterials(); // 96 recipes: stone, glass, stained glass, wool, concrete, metals, copper stages, leaves, ores, deepslate ores…
 listModifiers(); // effect vocabulary
 listItemTypes();
 listItemMaterials();
-ENGINE_VERSION;  // '1.0.0'
+ENGINE_VERSION;  // '2.0.0'
 ```
 
 ## Browser worker
@@ -201,21 +244,22 @@ No `pngjs` is included in core; any PNG encoder works. The Blockloom bridge incl
 
 ```js
 import golden from '@blockloom/core/golden.json' with { type: 'json' };
-// { engineVersion, seed, hash: 'sha256', cases: [{ prompt, face, size, hash }] }
+// { engineVersion, seed, hash: 'sha256', cases: [{ prompt, face, size, tint?, palette?, depth?, dither?, clutter?, hash }] }
 ```
 
 ## Determinism and versioning
 
-- Same `recipe`, `seed`, `size`, `face`, `finish`, `grain`, `contrast`, `hue`, and `ENGINE_VERSION` → identical bytes.
-- `ENGINE_VERSION` increases whenever renderer output changes.
-- `tests/golden.test.mjs` pins SHA-256 hashes for 20 representative prompts.
+- Same `recipe`, `seed`, `size`, `face`, `finish`, `grain`, `contrast`, `hue`, `tint`, `palette`, `depth`, `dither`, `clutter` and `ENGINE_VERSION` → identical bytes.
+- `ENGINE_VERSION` increases whenever renderer output changes; [CHANGELOG.md](../CHANGELOG.md) lists which goldens moved and why.
+- `tests/golden.test.mjs` pins SHA-256 hashes for 25 cases, including tinted, palette and finish-part cases.
+- `node scripts/core-goldens.mjs` lists every case that moved; `--write` accepts them and records the engine version.
 - Do not compare hashes across engine versions without regenerating goldens.
 
 ## Recipes as data
 
 [`core/data.js`](../core/data.js) contains the recipe vocabulary:
 
-- 90 materials
+- 96 materials
 - 9 UI families
 - 11 effects
 - 19 colour words
@@ -223,15 +267,15 @@ import golden from '@blockloom/core/golden.json' with { type: 'json' };
 
 Another app can read `MATERIALS`, `MATERIAL_GROUPS`, `FINISHES`, and `MODIFIERS` directly to build its own picker.
 
-New families include bricks, glass and 16 stained glass colours, 16 wool colours, 16 concrete colours, metal blocks, four copper ageing stages, and transparent cut-out leaves.
+New families include bricks, glass and 16 stained glass colours, 16 wool colours, 16 concrete colours, metal blocks, four copper ageing stages, transparent cut-out leaves, and a deepslate ore for each of the six ores (`deepslate_gold_ore` … `deepslate_lapis_ore`, `host: 'deepslate'`; prompts such as `deepslate diamond ore`).
 
 ## Tiling
 
-Every side texture is generated for 16×16 seamless tiling by default. Tests cover:
+Every material tiles on every face and finish. `tests/tiling.test.mjs` checks all 96 materials × side/top/bottom × three finishes, and a set of tinted faces: averaged over eight seeds, the wrapped edge (last column against the first, last row against the first) may be no harsher than the harshest boundary inside the tile, in OKLab over seen pixels and in alpha. Pattern lines that repeat at the tile's period (mortar, board joints) count as inside boundaries. A gradient control proves the check catches a seam. The grass side is checked side by side only, as grass sits above soil by design.
 
-- a global seam-sanity ratio,
-- one seam test per material family,
-- alpha/transparency behavior for glass and cut-out leaves.
+Cell lattices sit half a cell off, and bricks, planks and prismarine half a unit off, so the tile's edge runs through features rather than along their rims. The repeat is the same; a seam measure that compares the edge pairs of one picture with its inside pairs (such as MSM's seam score) then reads close to 1 for patterned faces.
+
+`tests/quality.mjs` holds the OKLab checks used by the tests (colour count, value levels and spread, seam score, speckle, tint hue error); they follow the measures MCSuperMods applies to Blockloom output.
 
 ## Licence and credit
 
@@ -239,4 +283,12 @@ MIT. Credit: **Blockloom / Lelouch**. The MIT licence in the repository root app
 
 ## Release
 
-Tag: `core-v1.5.0`
+Tag: `core-v1.6.0`
+
+## Next generators
+
+Item pictures are the first generator beyond block faces. The next ones are planned to ship one at a time, each in its own module with its own engine version and goldens, DOM-free, deterministic and clean-room like the rest:
+
+1. **Mob skins** (64×64) on the standard player/mob UV layout: head, body, arms and legs as boxes with each face drawn from a part recipe (skin ramp, clothing ramp, a face motif), so the seams between faces of a box agree.
+2. **Paintings**: framed scenes at the painting sizes (16×16 to 64×64 per block), built from layered bands (sky, hills, water) and simple subjects, in a small palette.
+3. **Banner-like patterns**: 20×40 cloth with a base colour and stacked layers (stripes, chevrons, borders, crosses, circles), each a mask plus a dye ramp.
